@@ -72,6 +72,7 @@ import {
   queryAdminRequests,
   serializeAdminProductsQuery,
 } from '../../utils/adminQueryContract';
+import { LiveAdminProductsTab } from './LiveAdminProductsTab';
 import type {
   AdminCustomerRequestDTO,
   BackendCustomerRequestStatus,
@@ -1018,6 +1019,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* TAB 2: PRODUCTS LIST & PRODUCT EDITOR */}
           {activeTab === 'products' && (
             <div className="space-y-6">
+              {!isMockMode ? <LiveAdminProductsTab lang={lang} /> : <>
               {editingProduct ? (
                 <AdminProductEditor
                   product={editingProduct}
@@ -1776,9 +1778,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </div>
               )}
+              </>}
             </div>
           )}
-
           {/* TAB 2.5: HOMEPAGE HERO SLIDES & PROMOTIONAL BANNERS */}
           {activeTab === 'banners' && (
             <AdminBannersManager

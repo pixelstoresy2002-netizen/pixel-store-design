@@ -13,6 +13,7 @@
     "prisma:generate": "prisma generate",
     "db:seed": "prisma db seed",
     "admin:provision": "tsx scripts/provision-admin.ts",
+    "admin:recover": "tsx scripts/recover-admin.ts",
     "prebuild": "prisma generate"
   },
   "dependencies": {

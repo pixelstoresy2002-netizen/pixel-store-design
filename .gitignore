@@ -17,3 +17,4 @@ pixel-store-visual-review/
 # Prisma Client is generated locally from prisma/schema.prisma.
 /src/generated/prisma/
 !.env.example
+/project-gallary
