@@ -6,7 +6,12 @@ import {
   catalogSearchParams,
   filtersFromCatalogSearchParams,
   pageFromCatalogSearchParams,
+  catalogHistoryUrl,
 } from './catalog-contract.ts';
+
+const definition = '550e8400-e29b-41d4-a716-446655440011';
+const first = '550e8400-e29b-41d4-a716-446655440012';
+const second = '550e8400-e29b-41d4-a716-446655440013';
 
 const defaults = {
   searchQuery: '',
@@ -14,8 +19,9 @@ const defaults = {
   subcategoryId: 'ALL' as const,
   useCaseId: 'ALL' as const,
   brandIds: [],
+  attributeSelections: [],
   minPriceUsd: 0,
-  maxPriceUsd: 5000,
+  maxPriceUsd: null,
   conditions: [],
   availabilities: [],
   onlyOffers: false,
@@ -54,4 +60,65 @@ test('catalog URL state round-trips supported filters and rejects unsupported va
   assert.deepEqual(filters.conditions, ['USED']);
   assert.deepEqual(filters.availabilities, ['IN_STOCK']);
   assert.equal(filters.sortBy, 'newest');
+});
+
+test('unselected maximum is unbounded, while an explicit maximum round-trips', () => {
+  assert.equal(catalogSearchParams(defaults).has('maxPriceUsd'), false);
+  assert.equal(filtersFromCatalogSearchParams(new URLSearchParams(), defaults).maxPriceUsd, null);
+  const params = catalogSearchParams({ ...defaults, minPriceUsd: 500, maxPriceUsd: 5000 });
+  assert.equal(params.get('minPriceUsd'), '500');
+  assert.equal(params.get('maxPriceUsd'), '5000');
+  assert.equal(filtersFromCatalogSearchParams(params, defaults).maxPriceUsd, 5000);
+});
+
+test('combined search and filters use only supported backend query keys', () => {
+  const params = catalogSearchParams({
+    ...defaults, searchQuery: ' gaming ', categoryId: 'laptops', subcategoryId: 'gaming-laptops',
+    useCaseId: 'gaming', brandIds: ['asus'], conditions: ['NEW'], availabilities: ['ON_REQUEST'],
+    minPriceUsd: 1200, maxPriceUsd: null, onlyBestSellers: true, onlyNewArrivals: true,
+    onlyOffers: true, sortBy: 'price-desc',
+  }, 3);
+  assert.equal(params.get('q'), 'gaming');
+  assert.equal(params.get('category'), 'laptops');
+  assert.equal(params.get('subcategory'), 'gaming-laptops');
+  assert.equal(params.get('useCase'), 'gaming');
+  assert.deepEqual(params.getAll('brand'), ['asus']);
+  assert.deepEqual(params.getAll('condition'), ['NEW']);
+  assert.deepEqual(params.getAll('availability'), ['ON_REQUEST']);
+  assert.equal(params.get('minPriceUsd'), '1200');
+  assert.equal(params.has('maxPriceUsd'), false);
+  assert.equal(params.get('bestSeller'), '1');
+  assert.equal(params.get('newArrival'), '1');
+  assert.equal(params.get('onlyOffers'), '1');
+  assert.equal(params.get('sort'), 'price-desc');
+  assert.equal(params.get('page'), '3');
+  assert.equal(params.get('limit'), '20');
+});
+
+test('attribute URLs round-trip through search, sorting, pages and browser history snapshots', () => {
+  const selected = [{ definitionId: definition, valueId: first }, { definitionId: definition, valueId: second }];
+  const filters = { ...defaults, categoryId: 'laptops', brandIds: ['asus'], searchQuery: 'ROG', sortBy: 'price-desc' as const, attributeSelections: selected };
+  const pageTwo = catalogHistoryUrl(filters, 2);
+  const back = catalogHistoryUrl({ ...filters, attributeSelections: [selected[0]] }, 1);
+  assert.deepEqual(new URL(pageTwo, 'https://example.test').searchParams.getAll('attribute'), [
+    `${definition}:${first}`, `${definition}:${second}`,
+  ]);
+  const restored = filtersFromCatalogSearchParams(new URL(pageTwo, 'https://example.test').searchParams, defaults);
+  assert.deepEqual(restored.attributeSelections, selected);
+  assert.equal(restored.searchQuery, 'ROG');
+  assert.deepEqual(restored.brandIds, ['asus']);
+  assert.equal(restored.categoryId, 'laptops');
+  assert.equal(restored.sortBy, 'price-desc');
+  assert.equal(pageFromCatalogSearchParams(new URL(pageTwo, 'https://example.test').searchParams), 2);
+  assert.deepEqual(filtersFromCatalogSearchParams(new URL(back, 'https://example.test').searchParams, defaults).attributeSelections, [selected[0]]);
+  assert.equal(pageFromCatalogSearchParams(new URL(back, 'https://example.test').searchParams), 1);
+  assert.equal(catalogHistoryUrl({ ...filters, attributeSelections: [] }).includes('attribute='), false);
+  assert.equal(new URL(catalogHistoryUrl(filters, 1, '/category/laptops'), 'https://example.test').pathname, '/category/laptops');
+});
+
+test('shared attribute URL omits unsupported parameters from API requests but preserves them in history', () => {
+  const filters = { ...defaults, attributeSelections: [{ definitionId: definition, valueId: first }] };
+  assert.equal(catalogSearchParams(filters, 1, 20, false).has('attribute'), false);
+  assert.equal(catalogSearchParams(filters, 1, 20, true).get('attribute'), `${definition}:${first}`);
+  assert.equal(catalogHistoryUrl(filters).includes('attribute='), true);
 });

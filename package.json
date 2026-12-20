@@ -9,28 +9,13 @@
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/utils/storeLogic.test.ts",
-    "prisma:generate": "prisma generate",
-    "db:seed": "prisma db seed",
-    "admin:provision": "tsx scripts/provision-admin.ts",
-    "admin:recover": "tsx scripts/recover-admin.ts",
-    "prebuild": "prisma generate"
+    "test": "node --experimental-strip-types --test src/utils/storeLogic.test.ts src/lib/catalog-attributes.test.ts src/lib/catalog-contract.test.ts src/lib/catalog-request-state.test.ts src/lib/catalog-view.test.ts src/lib/dialog-focus.test.ts src/lib/product-specifications.test.ts src/lib/service-route.test.ts src/lib/storefront-api.test.ts src/lib/variant-selection.test.ts"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.12",
-    "@better-auth/prisma-adapter": "1.7.12",
-    "@better-auth/utils": "0.5.0",
-    "@prisma/adapter-pg": "7.10.0",
-    "@prisma/client": "7.10.0",
-    "better-auth": "1.7.12",
-    "better-call": "1.4.4",
-    "dotenv": "17.4.2",
     "lucide-react": "^0.546.0",
     "next": "16.4.5",
-    "pg": "8.23.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "4.4.3"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.4",
@@ -40,9 +25,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.5",
     "postcss": "^8.5.3",
-    "prisma": "7.10.0",
     "tailwindcss": "^4.3.3",
-    "tsx": "4.23.12",
     "typescript": "5.9.3"
   }
 }

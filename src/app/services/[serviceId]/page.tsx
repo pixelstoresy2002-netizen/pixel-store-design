@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { getServiceDetailByRouteIdentifier } from '../../../lib/data/content-queries';
+import { getPublicService, PublicApiError } from '../../../lib/storefront-api';
 import { normalizeServiceRouteIdentifier } from '../../../lib/service-route';
 import { ServiceDetailClient } from './ServiceDetailClient';
 
@@ -13,7 +13,13 @@ export default async function ServiceDetailRoutePage({
   const identifier = normalizeServiceRouteIdentifier(routeParam);
   if (!identifier) notFound();
 
-  const service = await getServiceDetailByRouteIdentifier(identifier);
+  let service;
+  try {
+    service = await getPublicService(identifier);
+  } catch (error) {
+    if (error instanceof PublicApiError && error.status === 404) notFound();
+    throw error;
+  }
   if (!service) notFound();
 
   return <ServiceDetailClient serviceId={service.id} />;

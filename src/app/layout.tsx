@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { StoreProvider } from '../context/StoreContext';
-import { getStorefrontInitialData } from '../lib/data/storefront-initial-data';
+import { getStorefrontInitialData } from '../lib/storefront-api';
 import './globals.css';
 
 export const dynamic = 'force-dynamic';

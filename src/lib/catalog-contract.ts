@@ -1,4 +1,6 @@
 import type { FilterState } from '@/types/store';
+import { apiUrl } from './storefront-api.ts';
+import { attributeSelectionsFromParams, normalizeAttributeSelections } from './catalog-attributes.ts';
 
 export const CATALOG_PAGE_SIZE = 20;
 
@@ -16,7 +18,7 @@ function appendMany(params: URLSearchParams, name: string, values: string[]) {
 }
 
 /** Builds the public catalog query used by the interactive storefront. */
-export function catalogSearchParams(filters: FilterState, page = 1, limit = CATALOG_PAGE_SIZE) {
+export function catalogSearchParams(filters: FilterState, page = 1, limit = CATALOG_PAGE_SIZE, includeAttributes = true) {
   const params = new URLSearchParams();
   params.set('page', String(page));
   params.set('limit', String(limit));
@@ -27,8 +29,13 @@ export function catalogSearchParams(filters: FilterState, page = 1, limit = CATA
   appendMany(params, 'brand', filters.brandIds);
   appendMany(params, 'condition', filters.conditions);
   appendMany(params, 'availability', filters.availabilities);
+  if (includeAttributes) {
+    for (const pair of normalizeAttributeSelections(filters.attributeSelections)) {
+      params.append('attribute', `${pair.definitionId}:${pair.valueId}`);
+    }
+  }
   if (filters.minPriceUsd > 0) params.set('minPriceUsd', String(filters.minPriceUsd));
-  if (filters.maxPriceUsd < 5000) params.set('maxPriceUsd', String(filters.maxPriceUsd));
+  if (filters.maxPriceUsd !== null) params.set('maxPriceUsd', String(filters.maxPriceUsd));
   if (filters.onlyBestSellers) params.set('bestSeller', '1');
   if (filters.onlyNewArrivals) params.set('newArrival', '1');
   if (filters.onlyOffers) params.set('onlyOffers', '1');
@@ -36,12 +43,12 @@ export function catalogSearchParams(filters: FilterState, page = 1, limit = CATA
   return params;
 }
 
-export function catalogUrl(filters: FilterState, page = 1, limit = CATALOG_PAGE_SIZE) {
-  return `/api/catalog?${catalogSearchParams(filters, page, limit).toString()}`;
+export function catalogUrl(filters: FilterState, page = 1, limit = CATALOG_PAGE_SIZE, includeAttributes = true) {
+  return apiUrl(`/api/catalog?${catalogSearchParams(filters, page, limit, includeAttributes).toString()}`);
 }
 
-export function catalogHistoryUrl(filters: FilterState, page = 1) {
-  return `/catalog?${catalogSearchParams(filters, page).toString()}`;
+export function catalogHistoryUrl(filters: FilterState, page = 1, pathname = '/catalog') {
+  return `${pathname}?${catalogSearchParams(filters, page).toString()}`;
 }
 
 function list(params: URLSearchParams, name: string) {
@@ -63,6 +70,7 @@ export function filtersFromCatalogSearchParams(
     subcategoryId: params.get('subcategory') ?? 'ALL',
     useCaseId: params.get('useCase') ?? 'ALL',
     brandIds: list(params, 'brand'),
+    attributeSelections: attributeSelectionsFromParams(params),
     conditions: list(params, 'condition').filter(
       (value): value is FilterState['conditions'][number] => value === 'NEW' || value === 'USED',
     ),
@@ -71,7 +79,7 @@ export function filtersFromCatalogSearchParams(
         value === 'IN_STOCK' || value === 'OUT_OF_STOCK' || value === 'ON_REQUEST',
     ),
     minPriceUsd: Number.isFinite(parsedMin) && parsedMin >= 0 ? parsedMin : defaults.minPriceUsd,
-    maxPriceUsd: Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : defaults.maxPriceUsd,
+    maxPriceUsd: params.has('maxPriceUsd') && Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : defaults.maxPriceUsd,
     onlyBestSellers: params.get('bestSeller') === '1',
     onlyNewArrivals: params.get('newArrival') === '1',
     onlyOffers: params.get('onlyOffers') === '1',

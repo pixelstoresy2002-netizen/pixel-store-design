@@ -14,6 +14,8 @@ function CatalogContent() {
     themeId,
     catalogProducts,
     catalogPagination,
+    catalogAttributeFilters,
+    attributeLabelCache,
     catalogIsLoading,
     catalogError,
     retryCatalog,
@@ -25,6 +27,7 @@ function CatalogContent() {
     effectiveNowMs,
     filters,
     updateFilters,
+    restoreCatalogUrl,
     resetFilters,
     setCatalogPage,
     handleNavigate,
@@ -32,15 +35,11 @@ function CatalogContent() {
     setRequestModalProduct,
   } = useStore();
 
+  const search = searchParams.toString();
   useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    updateFilters(filtersFromCatalogSearchParams(params, DEFAULT_FILTERS));
-    setCatalogPage(pageFromCatalogSearchParams(params), { syncHistory: false });
-  }, [
-    searchParams,
-    updateFilters,
-    setCatalogPage,
-  ]);
+    const params = new URLSearchParams(search);
+    restoreCatalogUrl(filtersFromCatalogSearchParams(params, DEFAULT_FILTERS), pageFromCatalogSearchParams(params));
+  }, [search, restoreCatalogUrl]);
 
   return (
     <StorefrontShell currentView="shop" activeCategoryId={filters.categoryId}>
@@ -63,6 +62,8 @@ function CatalogContent() {
         onRequestProduct={(prod) => setRequestModalProduct(prod)}
         remoteCatalog
         catalogPagination={catalogPagination}
+        catalogAttributeFilters={catalogAttributeFilters}
+        attributeLabelCache={attributeLabelCache}
         catalogIsLoading={catalogIsLoading}
         catalogError={catalogError}
         onRetryCatalog={retryCatalog}

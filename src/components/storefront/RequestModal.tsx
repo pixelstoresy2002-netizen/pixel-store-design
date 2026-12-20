@@ -4,13 +4,15 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { CheckCircle2, MessageCircle, X } from 'lucide-react';
 import { Language, Offer, Product } from '../../types/store';
 import {
+  convertUsdToSyp,
   formatSyp,
   formatUsd,
   resolveProductPricing,
   validateCustomerRequest,
 } from '../../utils/storeLogic';
 import { ProductVisual } from '../visuals/ProductVisual';
-import type { CustomerInterestResult } from '../../actions/submit-customer-interest';
+import type { CustomerInterestResponse } from '../../lib/storefront-api';
+import { isRequestableVariant, isVariantFamily, selectedVariant, validVariantItems, type CustomerInterestPayload } from '../../lib/variant-selection';
 import {
   getDialogTabTargetIndex,
   shouldCloseDialogForKey,
@@ -27,28 +29,27 @@ const FOCUSABLE_DIALOG_SELECTOR = [
 
 interface RequestModalProps {
   product: Product | null;
+  variantId: string | null;
   offers: Offer[];
   usdToSypRate: number;
   nowMs: number;
   lang: Language;
   onClose: () => void;
-  onSubmitRequest: (payload: {
-    product: Product;
-    customerName: string;
-    phoneNumber: string;
-    note: string;
-    priceUsd: number;
-    priceSyp: number;
-  }) => Promise<CustomerInterestResult>;
+  onSelectVariant: (id: string | null) => void;
+  onRefreshProduct: (requireVariantSelection?: boolean) => Promise<boolean>;
+  onSubmitRequest: (payload: CustomerInterestPayload) => Promise<CustomerInterestResponse>;
 }
 
 export const RequestModal: React.FC<RequestModalProps> = ({
   product,
+  variantId,
   offers,
   usdToSypRate,
   nowMs,
   lang,
   onClose,
+  onSelectVariant,
+  onRefreshProduct,
   onSubmitRequest,
 }) => {
   const [customerName, setCustomerName] = useState('');
@@ -57,6 +58,9 @@ export const RequestModal: React.FC<RequestModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRefreshingVariant, setIsRefreshingVariant] = useState(false);
+  const [variantRefreshBlocked, setVariantRefreshBlocked] = useState(false);
+  const [confirmedPriceCents, setConfirmedPriceCents] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const returnButtonRef = useRef<HTMLButtonElement>(null);
@@ -74,6 +78,9 @@ export const RequestModal: React.FC<RequestModalProps> = ({
     setErrorMsg(null);
     setSubmitted(false);
     setIsSubmitting(false);
+    setIsRefreshingVariant(false);
+    setVariantRefreshBlocked(false);
+    setConfirmedPriceCents(null);
     submissionInFlightRef.current = false;
     submissionSequenceRef.current += 1;
     triggerRef.current =
@@ -117,7 +124,20 @@ export const RequestModal: React.FC<RequestModalProps> = ({
 
   if (!product) return null;
 
-  const pricing = resolveProductPricing(product, offers, usdToSypRate, nowMs);
+  const variantFamily = isVariantFamily(product);
+  const variantItems = validVariantItems(product);
+  const activeVariant = selectedVariant(product, variantId);
+  const variantRequestable = Boolean(activeVariant && isRequestableVariant(activeVariant));
+  const pricing = resolveProductPricing(product, variantFamily ? [] : offers, usdToSypRate, nowMs);
+  const displayUsd = variantFamily ? (activeVariant?.priceUsdCents ?? null) : null;
+  const canSubmit = !variantRefreshBlocked && !isRefreshingVariant && (!variantFamily || variantRequestable);
+
+  const refreshVariants = async () => {
+    setIsRefreshingVariant(true);
+    const refreshed = await onRefreshProduct(true);
+    setVariantRefreshBlocked(!refreshed);
+    setIsRefreshingVariant(false);
+  };
 
   const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (shouldCloseDialogForKey(event.key)) {
@@ -145,6 +165,10 @@ export const RequestModal: React.FC<RequestModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submissionInFlightRef.current) return;
+    if (!canSubmit) {
+      setErrorMsg(lang === 'ar' ? 'اختر خياراً متاحاً قبل إرسال الطلب.' : 'Select an available option before submitting.');
+      return;
+    }
     const validation = validateCustomerRequest({ customerName, phoneNumber });
     if (!validation.valid) {
       setErrorMsg(
@@ -162,17 +186,28 @@ export const RequestModal: React.FC<RequestModalProps> = ({
     try {
       const result = await onSubmitRequest({
         product,
+        ...(variantFamily ? { variantId: activeVariant?.id } : {}),
         customerName: customerName.trim(),
         phoneNumber: phoneNumber.trim(),
         note: note.trim(),
-        // Display prices are retained for mock mode only. The server action
-        // always re-reads product, offer, and exchange-rate values.
-        priceUsd: pricing.effectiveUsd,
-        priceSyp: pricing.effectiveSyp,
       });
       if (submissionSequence !== submissionSequenceRef.current) return;
       if (result.status === 'success') {
+        setConfirmedPriceCents(result.priceUsdCents ?? null);
         setSubmitted(true);
+        return;
+      }
+      if (result.status === 'variant-required' || result.status === 'variant-invalid' || result.status === 'variant-unavailable') {
+        onSelectVariant(null);
+        setVariantRefreshBlocked(true);
+        setErrorMsg(
+          result.status === 'variant-unavailable'
+            ? (lang === 'ar' ? 'لم يعد هذا الخيار متاحاً. اختر خياراً متاحاً بعد تحديث البيانات.' : 'This option is no longer available. Choose an available option after refreshing.')
+            : result.status === 'variant-invalid'
+              ? (lang === 'ar' ? 'تغير هذا الخيار أو لم يعد صالحاً. اختر خياراً بعد تحديث البيانات.' : 'This option has changed or is invalid. Choose an option after refreshing.')
+              : (lang === 'ar' ? 'يرجى اختيار خيار للمنتج بعد تحديث البيانات.' : 'Please choose a product option after refreshing.'),
+        );
+        await refreshVariants();
         return;
       }
       setErrorMsg(
@@ -260,7 +295,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
         <div className="px-5 py-3 bg-[#F4F3F7]/70 border-b border-slate-200/70 flex items-center gap-3">
           <div className="w-16 h-12 rounded bg-white border border-slate-200 shrink-0 overflow-hidden">
             <ProductVisual
-              visualKey={product.primaryImage}
+              visualKey={activeVariant?.imageUrl || product.primaryImage}
               alt={product.name[lang]}
             />
           </div>
@@ -268,17 +303,24 @@ export const RequestModal: React.FC<RequestModalProps> = ({
             <div className="text-xs font-semibold text-[#111318] truncate">
               {product.name[lang]}
             </div>
+            {variantFamily && (
+              <div className="mt-0.5 text-[11px] font-medium text-slate-600 break-words">
+                {product.variantSelection?.axisName || (lang === 'ar' ? 'الخيار' : 'Option')}: {activeVariant?.value || (lang === 'ar' ? 'غير محدد' : 'Not selected')}
+              </div>
+            )}
             <div className="flex items-center gap-2 mt-1">
               <span
                 className="font-mono-num text-sm font-bold text-[#8E4DEB]"
                 dir="ltr"
               >
-                {formatUsd(pricing.effectiveUsd)}
+                {variantFamily ? (displayUsd === null ? (lang === 'ar' ? 'اختر الخيار' : 'Select an option') : formatUsd(displayUsd / 100)) : formatUsd(pricing.effectiveUsd)}
               </span>
-              <span className="text-slate-300">·</span>
-              <span className="font-mono-num text-xs text-slate-600">
-                {formatSyp(pricing.effectiveSyp, lang)}
-              </span>
+              {(!variantFamily || displayUsd !== null) && <>
+                <span className="text-slate-300">·</span>
+                <span className="font-mono-num text-xs text-slate-600">
+                  {variantFamily ? formatSyp(convertUsdToSyp(displayUsd! / 100, usdToSypRate), lang) : formatSyp(pricing.effectiveSyp, lang)}
+                </span>
+              </>}
             </div>
           </div>
         </div>
@@ -299,6 +341,11 @@ export const RequestModal: React.FC<RequestModalProps> = ({
                   ? `شكراً لك ${customerName}. تم استلام طلبك وسيتواصل معك المتجر عبر الرقم (${phoneNumber}) على واتساب.`
                   : `Thank you, ${customerName}. Your request has been submitted and the store will contact you via WhatsApp at (${phoneNumber}).`}
               </p>
+              {confirmedPriceCents !== null && (
+                <p className="mt-2 text-xs font-semibold text-emerald-700" dir="ltr">
+                  {lang === 'ar' ? 'السعر المؤكد: ' : 'Confirmed price: '}{formatUsd(confirmedPriceCents / 100)}
+                </p>
+              )}
             </div>
             <div className="pt-2 flex items-center justify-center gap-3">
               <button
@@ -321,6 +368,39 @@ export const RequestModal: React.FC<RequestModalProps> = ({
               >
                 {errorMsg}
               </div>
+            )}
+
+            {variantFamily && (
+              <fieldset className="space-y-2 rounded-lg border border-slate-200 bg-[#F8F7FA] p-3">
+                <legend className="px-1 text-xs font-bold text-[#111318]">
+                  {product.variantSelection?.axisName || (lang === 'ar' ? 'خيار المنتج' : 'Product option')}
+                </legend>
+                {variantItems.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {variantItems.map((item) => (
+                      <button key={item.id} type="button" aria-pressed={activeVariant?.id === item.id}
+                        disabled={variantRefreshBlocked || isRefreshingVariant || isSubmitting}
+                        onClick={() => { onSelectVariant(item.id); setErrorMsg(null); }}
+                        className={`min-h-10 max-w-full rounded-lg border px-2.5 py-1.5 text-start text-xs font-semibold focus-visible:outline-2 focus-visible:outline-[#8E4DEB] disabled:opacity-50 ${activeVariant?.id === item.id ? 'border-[#8E4DEB] bg-[#8E4DEB]/10' : 'border-slate-300 bg-white'}`}>
+                        <span className="break-words">{item.value}</span>
+                        {!isRequestableVariant(item) && <span className="ms-1 text-rose-600">{lang === 'ar' ? 'غير متوفر' : 'Unavailable'}</span>}
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-rose-700">{lang === 'ar' ? 'خيارات المنتج غير متاحة حالياً.' : 'Product options are unavailable right now.'}</p>}
+                {(variantRefreshBlocked || variantItems.length === 0) && (
+                  <button type="button" onClick={() => void refreshVariants()} disabled={isRefreshingVariant || isSubmitting}
+                    className="text-xs font-semibold text-[#8E4DEB] underline disabled:opacity-50">
+                    {isRefreshingVariant ? (lang === 'ar' ? 'جارٍ التحديث...' : 'Refreshing...') : (lang === 'ar' ? 'تحديث خيارات المنتج' : 'Refresh product options')}
+                  </button>
+                )}
+              </fieldset>
+            )}
+            {!variantFamily && variantRefreshBlocked && (
+              <button type="button" onClick={() => void refreshVariants()} disabled={isRefreshingVariant || isSubmitting}
+                className="text-xs font-semibold text-[#8E4DEB] underline disabled:opacity-50">
+                {isRefreshingVariant ? (lang === 'ar' ? 'جارٍ التحديث...' : 'Refreshing...') : (lang === 'ar' ? 'تحديث خيارات المنتج' : 'Refresh product options')}
+              </button>
             )}
 
             <div>
@@ -403,7 +483,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !canSubmit}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#8E4DEB] hover:bg-[#7B39D8] text-white text-xs font-bold transition-colors shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E4DEB] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <MessageCircle className="w-4 h-4" />

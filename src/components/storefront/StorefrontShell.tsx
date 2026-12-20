@@ -30,12 +30,15 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = ({
     pendingRequestsCount,
     storefrontDataStatus,
     requestModalProduct,
+    requestModalVariantId,
     offers,
     effectiveNowMs,
     handleToggleLanguage,
     handleNavigate,
     handleSearchSubmit,
     setRequestModalProduct,
+    setRequestModalVariantId,
+    refreshRequestProduct,
     handleSubmitCustomerRequest,
   } = useStore();
 
@@ -83,11 +86,14 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = ({
 
       <RequestModal
         product={requestModalProduct}
+        variantId={requestModalVariantId}
         offers={offers}
         usdToSypRate={settings.usdToSypRate}
         nowMs={effectiveNowMs}
         lang={lang}
         onClose={() => setRequestModalProduct(null)}
+        onSelectVariant={setRequestModalVariantId}
+        onRefreshProduct={refreshRequestProduct}
         onSubmitRequest={handleSubmitCustomerRequest}
       />
     </div>

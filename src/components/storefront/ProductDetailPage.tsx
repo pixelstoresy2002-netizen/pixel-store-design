@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,9 +25,12 @@ import {
 import {
   formatSyp,
   formatUsd,
+  convertUsdToSyp,
   getProductGalleryImages,
   resolveProductPricing,
 } from '../../utils/storeLogic';
+import { defaultVariantId, isRequestableVariant, isVariantFamily, selectedVariant, validVariantItems, variantGallery } from '../../lib/variant-selection';
+import { specificationRows } from '../../lib/product-specifications';
 import { ProductVisual } from '../visuals/ProductVisual';
 import { CountdownBadge } from './CountdownBadge';
 import { ProductCard } from './ProductCard';
@@ -51,7 +54,7 @@ interface ProductDetailPageProps {
     useCaseId?: string
   ) => void;
   onSelectProduct: (productId: string) => void;
-  onRequestProduct: (product: Product) => void;
+  onRequestProduct: (product: Product, variantId?: string | null) => void;
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
@@ -70,6 +73,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onRequestProduct,
 }) => {
   const [selectedImageIdx, setSelectedImageIdx] = useState<number>(0);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => defaultVariantId(product));
   const [isZoomActive, setIsZoomActive] = useState(false);
   const [zoomCoords, setZoomCoords] = useState<{ x: number; y: number }>({
     x: 50,
@@ -80,13 +84,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const brand = brands.find((b) => b.id === product.brandId);
   const category = categories.find((c) => c.id === product.categoryId);
   const subcategory = categories.find((c) => c.id === product.subcategoryId);
-  const pricing = resolveProductPricing(product, offers, usdToSypRate, nowMs);
+  const variantFamily = isVariantFamily(product);
+  const variantItems = validVariantItems(product);
+  const activeVariant = selectedVariant(product, selectedVariantId);
+  const canRequest = variantFamily ? Boolean(activeVariant && isRequestableVariant(activeVariant)) : product.availability !== 'OUT_OF_STOCK';
+  const pricing = resolveProductPricing(product, variantFamily ? [] : offers, usdToSypRate, nowMs);
+  useEffect(() => {
+    setSelectedVariantId(defaultVariantId(product));
+    setSelectedImageIdx(0);
+  }, [product]);
 
   const productUseCases = useCaseTags.filter((u) =>
     product.useCaseIds.includes(u.id)
   );
 
-  const galleryKeys = getProductGalleryImages(product);
+  const galleryKeys = variantGallery(product, activeVariant?.id ?? null, getProductGalleryImages(product));
   const safeSelectedIdx =
     selectedImageIdx >= 0 && selectedImageIdx < galleryKeys.length
       ? selectedImageIdx
@@ -355,18 +367,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <span>·</span>
             <span
               className={`font-bold ${
-                product.availability === 'IN_STOCK'
+                (activeVariant?.stockStatus ?? product.availability) === 'IN_STOCK'
                   ? 'text-emerald-700'
-                  : product.availability === 'ON_REQUEST'
+                  : (activeVariant?.stockStatus ?? product.availability) === 'ON_REQUEST'
                   ? 'text-amber-700'
                   : 'text-rose-600'
               }`}
             >
-              {product.availability === 'IN_STOCK'
+              {variantFamily && !activeVariant
+                ? lang === 'ar' ? 'اختر الخيار' : 'Select an option'
+                : (activeVariant?.stockStatus ?? product.availability) === 'IN_STOCK'
                 ? lang === 'ar'
                   ? 'متوفر في الصالة'
                   : 'In Stock'
-                : product.availability === 'ON_REQUEST'
+                : (activeVariant?.stockStatus ?? product.availability) === 'ON_REQUEST'
                 ? lang === 'ar'
                   ? 'متوفر حسب الطلب'
                   : 'Available On Request'
@@ -380,6 +394,34 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#111318] leading-snug">
             {product.name[lang]}
           </h1>
+
+          {variantFamily && (
+            <fieldset className="space-y-2 rounded-xl border border-slate-200 bg-[#F8F7FA] p-3.5" aria-label={product.variantSelection?.axisName ?? (lang === 'ar' ? 'خيارات المنتج' : 'Product options')}>
+              <legend className="px-1 text-xs font-bold text-[#111318]">
+                {product.variantSelection?.axisName || (lang === 'ar' ? 'خيارات المنتج' : 'Product options')}
+              </legend>
+              {variantItems.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {variantItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={activeVariant?.id === item.id}
+                      onClick={() => { setSelectedVariantId(item.id); setSelectedImageIdx(0); }}
+                      className={`min-h-11 max-w-full rounded-lg border px-3 py-2 text-start text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E4DEB] ${activeVariant?.id === item.id ? 'border-[#8E4DEB] bg-[#8E4DEB]/10 text-[#111318]' : 'border-slate-300 bg-white text-slate-700 hover:border-[#8E4DEB]'} `}
+                    >
+                      <span className="break-words">{item.value}</span>
+                      {!isRequestableVariant(item) && <span className="ms-2 text-rose-600">{lang === 'ar' ? 'غير متوفر' : 'Unavailable'}</span>}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-rose-700" role="status">
+                  {lang === 'ar' ? 'خيارات هذا المنتج غير متاحة حالياً. يرجى المحاولة لاحقاً.' : 'Product options are unavailable right now. Please try again later.'}
+                </p>
+              )}
+            </fieldset>
+          )}
 
           {/* Active Offer Banner & Countdown if Applicable */}
           {pricing.hasActiveOffer && pricing.activeOffer && (
@@ -413,16 +455,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
               <div className="flex items-baseline gap-2.5" dir="ltr">
                 <span className="font-mono-num text-2xl sm:text-3xl font-extrabold text-[#111318]">
-                  {formatUsd(pricing.effectiveUsd)}
+                  {variantFamily ? (activeVariant ? formatUsd(activeVariant.priceUsdCents / 100) : (lang === 'ar' ? 'اختر الخيار' : 'Select an option')) : formatUsd(pricing.effectiveUsd)}
                 </span>
-                {pricing.hasActiveOffer && (
+                {!variantFamily && pricing.hasActiveOffer && (
                   <span className="font-mono-num text-sm text-slate-400 line-through">
                     {formatUsd(pricing.originalUsd)}
                   </span>
                 )}
               </div>
               <div className="font-mono-num text-sm font-bold text-[#8E4DEB] mt-1">
-                {formatSyp(pricing.effectiveSyp, lang)}
+                {variantFamily ? (activeVariant ? formatSyp(convertUsdToSyp(activeVariant.priceUsdCents / 100, usdToSypRate), lang) : '') : formatSyp(pricing.effectiveSyp, lang)}
               </div>
             </div>
 
@@ -430,17 +472,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <div className="flex flex-col sm:items-end gap-1.5">
               <button
                 type="button"
-                disabled={product.availability === 'OUT_OF_STOCK'}
-                onClick={() => onRequestProduct(product)}
+                disabled={!canRequest}
+                onClick={() => onRequestProduct(product, activeVariant?.id)}
                 className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all shadow-sm ${
-                  product.availability === 'OUT_OF_STOCK'
+                  !canRequest
                     ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     : 'bg-[#8E4DEB] hover:bg-[#7A38D8] text-white active:scale-[0.99]'
                 }`}
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
-                  {lang === 'ar' ? 'اطلب الآن (Request Now)' : 'Request Now'}
+                  {variantFamily && !activeVariant
+                    ? (lang === 'ar' ? 'اختر الخيار أولاً' : 'Select an option first')
+                    : variantFamily && !canRequest
+                      ? (lang === 'ar' ? 'الخيار غير متوفر' : 'Option unavailable')
+                      : (lang === 'ar' ? 'اطلب الآن (Request Now)' : 'Request Now')}
                 </span>
               </button>
               <span
@@ -533,23 +579,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           )}
 
-          {/* Generic Relevant Specifications Table */}
-          {product.specs.length > 0 && (
+          {/* Structured attributes and legacy specifications share the established table. */}
+          {specificationRows(product.attributes, product.specs, lang).length > 0 && (
             <div className="space-y-2">
               <h2 className="text-xs font-bold text-[#111318] uppercase tracking-wider">
                 {lang === 'ar' ? 'تفاصيل إضافية' : 'Technical Specifications'}
               </h2>
               <div className="rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-                {product.specs.map((sp, i) => (
+                {specificationRows(product.attributes, product.specs, lang).map((sp) => (
                   <div
-                    key={i}
+                    key={sp.key}
                     className="px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs bg-white"
                   >
                     <span className="font-medium text-slate-500">
-                      {sp.label[lang]}
+                      {sp.label}
                     </span>
                     <span className="font-bold text-[#111318] text-end">
-                      {sp.value[lang]}
+                      {sp.value}
                     </span>
                   </div>
                 ))}
