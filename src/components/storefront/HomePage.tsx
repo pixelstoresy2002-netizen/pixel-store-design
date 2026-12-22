@@ -30,10 +30,6 @@ import {
   StoreSettings,
 } from '../../types/store';
 import {
-  INITIAL_HERO_SLIDES,
-  INITIAL_PROMO_BANNERS,
-} from '../../data/mockStoreData';
-import {
   formatSyp,
   formatUsd,
   getNextHeroSlideIndex,
@@ -98,31 +94,19 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const DirectionalArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
-  const activeHeroSlides = (
-    propHeroSlides && propHeroSlides.length > 0
-      ? propHeroSlides
-      : INITIAL_HERO_SLIDES
-  )
+  const activeHeroSlides = (propHeroSlides ?? [])
     .filter((s) => s.isActive !== false)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const heroSlides =
-    activeHeroSlides.length > 0 ? activeHeroSlides : INITIAL_HERO_SLIDES;
+  const heroSlides = activeHeroSlides;
 
-  const activePromoBanners = (
-    propPromoBanners && propPromoBanners.length > 0
-      ? propPromoBanners
-      : INITIAL_PROMO_BANNERS
-  )
+  const activePromoBanners = (propPromoBanners ?? [])
     .filter((b) => b.isActive !== false)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .slice(0, 2);
 
-  const sideBanners =
-    activePromoBanners.length > 0
-      ? activePromoBanners
-      : INITIAL_PROMO_BANNERS.slice(0, 2);
-  // Hero slides and side promo banners are driven by StoreContext (INITIAL_HERO_SLIDES / INITIAL_PROMO_BANNERS)
+  const sideBanners = activePromoBanners;
+  // Hero slides and side promo banners are supplied by the public API.
 
   // Respect prefers-reduced-motion media query
   useEffect(() => {

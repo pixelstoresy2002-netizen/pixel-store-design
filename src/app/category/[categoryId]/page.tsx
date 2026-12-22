@@ -4,7 +4,8 @@ import React, { Suspense, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { CatalogPage } from '../../../components/storefront/CatalogPage';
 import { StorefrontShell } from '../../../components/storefront/StorefrontShell';
-import { useStore } from '../../../context/StoreContext';
+import { DEFAULT_FILTERS, useStore } from '../../../context/StoreContext';
+import { catalogHistoryUrl, filtersFromCatalogSearchParams, pageFromCatalogSearchParams } from '../../../lib/catalog-contract';
 import { FilterState } from '../../../types/store';
 
 function CategoryContent() {
@@ -12,12 +13,18 @@ function CategoryContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const routeCategoryId = decodeURIComponent(params.categoryId ?? 'ALL');
-  const routeUseCase = searchParams.get('useCase') ?? 'ALL';
+  const search = searchParams.toString();
 
   const {
     lang,
     themeId,
-    products,
+    catalogProducts,
+    catalogPagination,
+    catalogAttributeFilters,
+    attributeLabelCache,
+    catalogIsLoading,
+    catalogError,
+    retryCatalog,
     categories,
     brands,
     useCaseTags,
@@ -25,56 +32,41 @@ function CategoryContent() {
     settings,
     effectiveNowMs,
     filters,
-    setFilters,
+    restoreCatalogUrl,
     updateFilters,
     resetFilters,
+    setCatalogPage,
     handleNavigate,
     handleSelectProduct,
     setRequestModalProduct,
   } = useStore();
 
   useEffect(() => {
-    setFilters((prev) => ({
-      ...prev,
+    const params = new URLSearchParams(search);
+    restoreCatalogUrl({
+      ...filtersFromCatalogSearchParams(params, DEFAULT_FILTERS),
       categoryId: routeCategoryId,
       subcategoryId: 'ALL',
-      useCaseId: routeUseCase !== 'ALL' ? routeUseCase : prev.useCaseId,
-    }));
-  }, [routeCategoryId, routeUseCase, setFilters]);
+    }, pageFromCatalogSearchParams(params));
+  }, [routeCategoryId, search, restoreCatalogUrl]);
 
   // Ensure initial render before useEffect uses the URL categoryId and clears subcategoryId
   const effectiveFilters: FilterState = {
     ...filters,
     categoryId: routeCategoryId,
     subcategoryId: 'ALL',
-    useCaseId: routeUseCase !== 'ALL' ? routeUseCase : filters.useCaseId,
   };
 
   const handleCategoryFilterUpdate = (next: Partial<FilterState>) => {
+    const merged = { ...effectiveFilters, ...next };
     updateFilters(next);
-    const targetCategoryId = next.categoryId ?? effectiveFilters.categoryId;
-
-    if (next.categoryId === 'ALL') {
-      router.push('/catalog');
-      return;
-    }
-
-    if (next.subcategoryId !== undefined) {
-      if (next.subcategoryId === 'ALL') {
-        if (targetCategoryId !== routeCategoryId) {
-          router.push(`/category/${encodeURIComponent(targetCategoryId)}`);
-        }
-      } else {
-        router.push(
-          `/category/${encodeURIComponent(targetCategoryId)}/${encodeURIComponent(next.subcategoryId)}`
-        );
-      }
-      return;
-    }
-
-    if (next.categoryId !== undefined && next.categoryId !== routeCategoryId) {
-      router.push(`/category/${encodeURIComponent(next.categoryId)}`);
-    }
+    const targetPath = merged.categoryId === 'ALL' ? '/catalog'
+      : merged.subcategoryId !== 'ALL'
+        ? `/category/${encodeURIComponent(merged.categoryId)}/${encodeURIComponent(merged.subcategoryId)}`
+        : `/category/${encodeURIComponent(merged.categoryId)}`;
+    const target = catalogHistoryUrl(merged, 1, targetPath);
+    if (targetPath === `/category/${encodeURIComponent(routeCategoryId)}`) window.history.pushState(null, '', target);
+    else router.push(target);
   };
 
   const handleCategoryResetFilters = () => {
@@ -91,7 +83,7 @@ function CategoryContent() {
         mode="category"
         lang={lang}
         themeId={themeId}
-        products={products}
+        products={catalogProducts}
         categories={categories}
         brands={brands}
         useCaseTags={useCaseTags}
@@ -104,6 +96,14 @@ function CategoryContent() {
         onNavigate={handleNavigate}
         onSelectProduct={handleSelectProduct}
         onRequestProduct={(prod) => setRequestModalProduct(prod)}
+        remoteCatalog
+        catalogPagination={catalogPagination}
+        catalogAttributeFilters={catalogAttributeFilters}
+        attributeLabelCache={attributeLabelCache}
+        catalogIsLoading={catalogIsLoading}
+        catalogError={catalogError}
+        onRetryCatalog={retryCatalog}
+        onCatalogPageChange={setCatalogPage}
       />
     </StorefrontShell>
   );

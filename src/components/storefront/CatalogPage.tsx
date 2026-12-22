@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import {
   AvailabilityStatus,
+  AttributeLabelCache,
   Brand,
+  CatalogAttributeFilter,
   Category,
   DesignThemeId,
   FilterState,
@@ -29,11 +31,9 @@ import {
   ProductCondition,
   UseCaseTag,
 } from '../../types/store';
-import {
-  filterAndSortProducts,
-  formatUsd,
-  resolveProductPricing,
-} from '../../utils/storeLogic';
+import { formatUsd, resolveProductPricing } from '../../utils/storeLogic';
+import { catalogResultCount, catalogTotalPages, catalogVisibleProducts } from '../../lib/catalog-view';
+import { attributeGroupsForDisplay, attributeKey, attributeText, removeAttributeSelection, toggleAttributeSelection } from '../../lib/catalog-attributes';
 import { ProductVisual } from '../visuals/ProductVisual';
 import { ProductCard } from './ProductCard';
 import { StorefrontView } from './StoreHeader';
@@ -60,6 +60,14 @@ interface CatalogPageProps {
   ) => void;
   onSelectProduct: (productId: string) => void;
   onRequestProduct: (product: Product) => void;
+  remoteCatalog?: boolean;
+  catalogPagination?: { page: number; total: number; totalPages: number };
+  catalogAttributeFilters?: CatalogAttributeFilter[];
+  attributeLabelCache?: AttributeLabelCache;
+  catalogIsLoading?: boolean;
+  catalogError?: string | null;
+  onRetryCatalog?: () => void;
+  onCatalogPageChange?: (page: number) => void;
 }
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({
@@ -78,10 +86,24 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onNavigate,
   onSelectProduct,
   onRequestProduct,
+  remoteCatalog = false,
+  catalogPagination,
+  catalogAttributeFilters,
+  attributeLabelCache = {},
+  catalogIsLoading = false,
+  catalogError = null,
+  onRetryCatalog,
+  onCatalogPageChange,
 }) => {
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [localCurrentPage, setLocalCurrentPage] = useState(1);
   const itemsPerPage = 20;
+  const currentPage = remoteCatalog ? (catalogPagination?.page ?? 1) : localCurrentPage;
+  const setCurrentPage = (next: React.SetStateAction<number>) => {
+    const nextPage = typeof next === 'function' ? next(currentPage) : next;
+    if (remoteCatalog) onCatalogPageChange?.(nextPage);
+    else setLocalCurrentPage(nextPage);
+  };
 
   const activeCategories = categories.filter((c) => c.isActive !== false);
   const topCategories = activeCategories.filter((c) => !c.parentId);
@@ -118,26 +140,53 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             Boolean(activeSubcategory?.useCaseIds?.includes(u.id))
         );
 
-  const filteredProducts = filterAndSortProducts(
-    products,
-    offers,
-    usdToSypRate,
-    filters,
-    nowMs
-  );
+  const filteredProducts = catalogVisibleProducts(products, remoteCatalog, offers, usdToSypRate, filters, nowMs);
+  const resultCount = catalogResultCount(remoteCatalog, catalogPagination?.total, filteredProducts.length);
+  const displayedAttributeGroups = catalogAttributeFilters === undefined
+    ? [] : attributeGroupsForDisplay(catalogAttributeFilters, filters.attributeSelections, attributeLabelCache);
+  const selectedAttributeLabels = filters.attributeSelections.map((pair) => {
+    const cached = attributeLabelCache[attributeKey(pair)];
+    const group = displayedAttributeGroups.find((item) => item.id === pair.definitionId);
+    const value = group?.values.find((item) => item.id === pair.valueId)?.value ?? cached?.value;
+    return {
+      pair,
+      label: `${attributeText(group?.name ?? cached?.name, lang, lang === 'ar' ? 'مواصفة' : 'Specification')}: ${attributeText(value, lang, lang === 'ar' ? 'قيمة محددة' : 'Selected value')}`,
+    };
+  });
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredProducts.length / itemsPerPage)
-  );
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedProducts = filteredProducts.slice(
-    (safePage - 1) * itemsPerPage,
-    safePage * itemsPerPage
-  );
+  const totalPages = catalogTotalPages(remoteCatalog, catalogPagination?.totalPages, filteredProducts.length, itemsPerPage);
+  const safePage = totalPages === 0 ? 1 : Math.min(currentPage, totalPages);
+  const paginatedProducts = remoteCatalog
+    ? filteredProducts
+    : filteredProducts.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
+  const hasSearchQuery = Boolean(filters.searchQuery.trim());
+  const hasCategoryScope =
+    filters.categoryId !== 'ALL' || filters.subcategoryId !== 'ALL';
+  const emptyTitle = hasSearchQuery
+    ? lang === 'ar'
+      ? 'لا توجد منتجات تطابق بحثك'
+      : 'No Products Match Your Search'
+    : hasCategoryScope
+      ? lang === 'ar'
+        ? 'لا توجد منتجات متاحة في هذه الفئة حالياً'
+        : 'No Products Are Available in This Category Yet'
+      : lang === 'ar'
+        ? 'لا توجد منتجات تطابق الفلاتر المحددة'
+        : 'No Products Match Your Active Filters';
+  const emptyDescription = hasSearchQuery
+    ? lang === 'ar'
+      ? 'جرّب كلمة بحث أخرى أو أزل بعض الفلاتر.'
+      : 'Try another search term or remove one of the active filters.'
+    : hasCategoryScope
+      ? lang === 'ar'
+        ? 'جرّب فئة أخرى أو أزل الفلاتر للاطلاع على كامل الكتالوج.'
+        : 'Try another category, or clear filters to browse the full catalog.'
+      : lang === 'ar'
+        ? 'جرّب توسيع نطاق السعر أو إزالة بعض فلاتر العلامات التجارية.'
+        : 'Try adjusting the USD price range or clearing brand filters.';
 
   // Latest 4 products for the compact sidebar panel
-  const latestSidebarProducts = [...products]
+  const latestSidebarProducts = remoteCatalog ? products.slice(0, 4) : [...products]
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -168,6 +217,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       ? filters.availabilities.filter((a) => a !== avail)
       : [...filters.availabilities, avail];
     onUpdateFilters({ availabilities: next });
+    setCurrentPage(1);
+  };
+
+  const toggleAttribute = (definitionId: string, valueId: string) => {
+    onUpdateFilters({ attributeSelections: toggleAttributeSelection(filters.attributeSelections, { definitionId, valueId }) });
     setCurrentPage(1);
   };
 
@@ -239,7 +293,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           >
             <span>{lang === 'ar' ? 'كل الأقسام' : 'All Categories'}</span>
             <span className="font-mono-num text-[11px] opacity-80">
-              {products.length}
+              {!remoteCatalog && resultCount}
             </span>
           </button>
 
@@ -267,7 +321,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               >
                 <span className="truncate">{cat.name[lang]}</span>
                 <span className="font-mono-num text-[11px] opacity-80">
-                  {count}
+                  {!remoteCatalog && count}
                 </span>
               </button>
             );
@@ -344,7 +398,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 >
                   <span className="truncate">{sub.name[lang]}</span>
                   <span className="font-mono-num text-[11px] opacity-75">
-                    {subCount}
+                    {!remoteCatalog && subCount}
                   </span>
                 </button>
               );
@@ -472,7 +526,6 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               id="min-price-input"
               type="number"
               min={0}
-              max={3000}
               value={filters.minPriceUsd}
               onChange={(e) => {
                 onUpdateFilters({ minPriceUsd: Number(e.target.value) || 0 });
@@ -492,11 +545,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               id="max-price-input"
               type="number"
               min={0}
-              max={5000}
-              value={filters.maxPriceUsd}
+              value={filters.maxPriceUsd ?? ''}
+              placeholder={lang === 'ar' ? 'بدون حد' : 'No limit'}
               onChange={(e) => {
                 onUpdateFilters({
-                  maxPriceUsd: Number(e.target.value) || 5000,
+                  maxPriceUsd: e.target.value === '' ? null : Number(e.target.value),
                 });
                 setCurrentPage(1);
               }}
@@ -508,7 +561,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           {[
             { label: '< $100', min: 0, max: 100 },
             { label: '$100 – $500', min: 100, max: 500 },
-            { label: '$500+', min: 500, max: 5000 },
+            { label: '$500+', min: 500, max: null },
           ].map((preset) => (
             <button
               key={preset.label}
@@ -555,13 +608,46 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   </span>
                 </span>
                 <span className="font-mono-num text-[11px] text-slate-400">
-                  {count}
+                  {!remoteCatalog && count}
                 </span>
               </label>
             );
           })}
         </div>
       </div>
+
+      {catalogAttributeFilters !== undefined && displayedAttributeGroups.map((definition) => (
+        <fieldset key={definition.id} className="pt-3 border-t border-slate-200/80 min-w-0">
+          <legend className="text-xs font-extrabold text-[#111318] mb-2 break-words">
+            {attributeText(definition.name, lang, lang === 'ar' ? 'مواصفة' : 'Specification')}
+          </legend>
+          <div className="space-y-1.5">
+            {definition.values.map((item) => {
+              const selected = filters.attributeSelections.some((pair) => pair.definitionId === definition.id && pair.valueId === item.id);
+              const limitReached = !selected && (filters.attributeSelections.length >= 20 ||
+                (new Set(filters.attributeSelections.map((pair) => pair.definitionId)).size >= 10 &&
+                  !filters.attributeSelections.some((pair) => pair.definitionId === definition.id)));
+              return (
+                <label key={item.id} className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer min-w-0">
+                  <input
+                    type="checkbox" checked={selected} disabled={limitReached}
+                    onChange={() => toggleAttribute(definition.id, item.id)}
+                    className="mt-0.5 rounded border-slate-300 text-[#8E4DEB] focus:ring-[#8E4DEB] disabled:opacity-50"
+                  />
+                  <span className="min-w-0 break-words">
+                    {attributeText(item.value, lang, lang === 'ar' ? 'قيمة محددة' : 'Selected value')}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {filters.attributeSelections.length >= 20 && (
+            <p className="mt-2 text-[11px] text-slate-500">
+              {lang === 'ar' ? 'الحد الأقصى 20 قيمة. أزل قيمة لاختيار أخرى.' : 'Maximum 20 values. Remove one to select another.'}
+            </p>
+          )}
+        </fieldset>
+      ))}
 
       {/* Availability Filter */}
       <div className="pt-3 border-t border-slate-200/80">
@@ -694,8 +780,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               className="px-2 py-0.5 rounded bg-[#8E4DEB]/10 text-[#8E4DEB] border border-[#8E4DEB]/25 text-xs font-extrabold font-mono-num"
             >
               {lang === 'ar'
-                ? `${filteredProducts.length} منتج`
-                : `${filteredProducts.length} items`}
+                ? `${resultCount} منتج`
+                : `${resultCount} items`}
             </span>
           </div>
         </div>
@@ -740,7 +826,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             <div className="flex items-center gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
               <span className="w-2 h-2 bg-[#8E4DEB]" />
               <h3 className="text-xs font-extrabold text-[#111318] uppercase tracking-wider">
-                {lang === 'ar' ? 'أحدث المنتجات المضافة' : 'Latest Products'}
+                {remoteCatalog
+                  ? lang === 'ar' ? 'منتجات هذه الصفحة' : 'Products on This Page'
+                  : lang === 'ar' ? 'أحدث المنتجات المضافة' : 'Latest Products'}
               </h3>
             </div>
             <div className="space-y-2.5">
@@ -1100,7 +1188,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             filters.conditions.length > 0 ||
             filters.searchQuery.trim() !== '' ||
             filters.onlyBestSellers ||
-            filters.onlyNewArrivals) && (
+            filters.onlyNewArrivals ||
+            filters.attributeSelections.length > 0) && (
             <div
               data-testid="active-filter-chips"
               className="flex items-center flex-wrap gap-1.5"
@@ -1161,6 +1250,18 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 </button>
               ))}
 
+              {selectedAttributeLabels.map(({ pair, label }) => (
+                <button
+                  key={attributeKey(pair)} type="button"
+                  onClick={() => onUpdateFilters({ attributeSelections: removeAttributeSelection(filters.attributeSelections, pair) })}
+                  aria-label={lang === 'ar' ? `إزالة ${label}` : `Remove ${label}`}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-bold text-[#111318] max-w-full"
+                >
+                  <span className="min-w-0 break-words text-start">{label}</span>
+                  <X className="w-3 h-3 shrink-0" />
+                </button>
+              ))}
+
               {filters.onlyBestSellers && (
                 <button
                   type="button"
@@ -1193,38 +1294,75 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             </div>
           )}
 
+          {catalogAttributeFilters === undefined && filters.attributeSelections.length > 0 && (
+            <p role="status" className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
+              {lang === 'ar'
+                ? 'فلاتر المواصفات محفوظة في الرابط، لكنها غير متاحة حالياً. النتائج المعروضة غير مفلترة حسب المواصفات.'
+                : 'Specification filters are saved in this link but are unavailable right now. These results are not filtered by specifications.'}
+            </p>
+          )}
+
           {/* Dense Product Grid or Empty Search State */}
+          {catalogError && paginatedProducts.length > 0 && (
+            <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              <span>{catalogError}</span>
+              {onRetryCatalog && (
+                <button
+                  type="button"
+                  onClick={onRetryCatalog}
+                  className="shrink-0 font-bold text-rose-800 underline underline-offset-2 hover:text-rose-950"
+                >
+                  {lang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
+                </button>
+              )}
+            </div>
+          )}
+          {catalogIsLoading && (
+            <div aria-live="polite" role="status" className="mb-3 text-xs font-medium text-slate-500">
+              {lang === 'ar' ? 'جارٍ تحديث المنتجات…' : 'Updating products…'}
+            </div>
+          )}
           {paginatedProducts.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200/90 p-10 text-center space-y-4">
+            <div
+              className="bg-white rounded-xl border border-slate-200/90 p-10 text-center space-y-4"
+              role={catalogError ? 'alert' : undefined}
+            >
               <div className="w-12 h-12 rounded-full bg-[#F4F3F7] text-[#8E4DEB] mx-auto flex items-center justify-center">
                 <Search className="w-6 h-6" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-base font-bold text-[#111318]">
-                  {lang === 'ar'
-                    ? 'لم يتم العثور على منتجات مطابقة للفلاتر المحددة'
-                    : 'No Products Match Your Active Filters'}
+                  {catalogError
+                    ? lang === 'ar'
+                      ? 'تعذر تحديث الكتالوج'
+                      : 'We Could Not Refresh the Catalog'
+                    : emptyTitle}
                 </h2>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  {lang === 'ar'
-                    ? 'جرب توسيع نطاق السعر أو إزالة بعض فلاتر العلامات التجارية أو البحث بكلمة أخرى.'
-                    : 'Try adjusting your USD price range, clearing use-case tags, or searching for another model.'}
+                  {catalogError ?? emptyDescription}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={onResetFilters}
+                onClick={catalogError ? onRetryCatalog : onResetFilters}
                 className="px-5 py-2.5 rounded-lg bg-[#8E4DEB] hover:bg-[#7A38D8] text-white text-xs font-bold transition-colors"
               >
-                {lang === 'ar'
-                  ? 'إعادة ضبط جميع الفلاتر'
-                  : 'Reset All Filters'}
+                {catalogError
+                  ? lang === 'ar'
+                    ? 'إعادة المحاولة'
+                    : 'Retry'
+                  : lang === 'ar'
+                    ? 'إعادة ضبط جميع الفلاتر'
+                    : 'Reset All Filters'}
               </button>
             </div>
           ) : (
             <div
               data-testid="catalog-product-grid"
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5"
+              aria-busy={catalogIsLoading}
+              className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5 transition-opacity ${
+                catalogIsLoading ? 'opacity-70' : 'opacity-100'
+              }`}
             >
               {paginatedProducts.map((prod) => (
                 <ProductCard
@@ -1358,8 +1496,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 className="w-full py-2.5 rounded-lg bg-[#8E4DEB] hover:bg-[#7A38D8] text-white text-xs font-bold transition-colors"
               >
                 {lang === 'ar'
-                  ? `عرض النتائج (${filteredProducts.length})`
-                  : `Show Results (${filteredProducts.length})`}
+                  ? `عرض النتائج (${resultCount})`
+                  : `Show Results (${resultCount})`}
               </button>
             </div>
           </div>

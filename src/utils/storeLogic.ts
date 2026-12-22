@@ -6,6 +6,7 @@ import type {
   Product,
   StoreService,
 } from '../types/store.ts';
+import { isVariantFamily } from '../lib/variant-selection.ts';
 
 /**
  * Converts a USD price to Syrian Pounds (SYP) using the global Admin exchange rate.
@@ -104,7 +105,7 @@ export function resolveProductPricing(
   discountPercent: number;
   activeOffer?: Offer;
 } {
-  const activeOffer = getActiveOfferForProduct(product.id, offers, nowMs);
+  const activeOffer = isVariantFamily(product) ? undefined : getActiveOfferForProduct(product.id, offers, nowMs);
   const originalUsd = product.priceUsd;
   const effectiveUsd =
     activeOffer && activeOffer.offerPriceUsd < originalUsd
@@ -252,7 +253,7 @@ export function filterAndSortProducts(
 
     if (
       pricing.effectiveUsd < filters.minPriceUsd ||
-      pricing.effectiveUsd > filters.maxPriceUsd
+      (filters.maxPriceUsd !== null && pricing.effectiveUsd > filters.maxPriceUsd)
     ) {
       return false;
     }

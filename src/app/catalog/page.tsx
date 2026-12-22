@@ -5,13 +5,20 @@ import { useSearchParams } from 'next/navigation';
 import { CatalogPage } from '../../components/storefront/CatalogPage';
 import { StorefrontShell } from '../../components/storefront/StorefrontShell';
 import { DEFAULT_FILTERS, useStore } from '../../context/StoreContext';
+import { filtersFromCatalogSearchParams, pageFromCatalogSearchParams } from '../../lib/catalog-contract';
 
 function CatalogContent() {
   const searchParams = useSearchParams();
   const {
     lang,
     themeId,
-    products,
+    catalogProducts,
+    catalogPagination,
+    catalogAttributeFilters,
+    attributeLabelCache,
+    catalogIsLoading,
+    catalogError,
+    retryCatalog,
     categories,
     brands,
     useCaseTags,
@@ -20,44 +27,19 @@ function CatalogContent() {
     effectiveNowMs,
     filters,
     updateFilters,
+    restoreCatalogUrl,
     resetFilters,
+    setCatalogPage,
     handleNavigate,
     handleSelectProduct,
     setRequestModalProduct,
   } = useStore();
 
-  const bestSellersParam = searchParams.get('bestSellers');
-  const newArrivalsParam = searchParams.get('newArrivals');
-  const categoryParam = searchParams.get('category');
-  const queryParam = searchParams.get('q');
-
+  const search = searchParams.toString();
   useEffect(() => {
-    if (bestSellersParam === '1') {
-      updateFilters({
-        ...DEFAULT_FILTERS,
-        onlyBestSellers: true,
-      });
-    } else if (newArrivalsParam === '1') {
-      updateFilters({
-        ...DEFAULT_FILTERS,
-        onlyNewArrivals: true,
-      });
-    } else if (categoryParam) {
-      updateFilters({
-        categoryId: categoryParam,
-      });
-    } else if (queryParam !== null) {
-      updateFilters({
-        searchQuery: queryParam,
-      });
-    }
-  }, [
-    bestSellersParam,
-    newArrivalsParam,
-    categoryParam,
-    queryParam,
-    updateFilters,
-  ]);
+    const params = new URLSearchParams(search);
+    restoreCatalogUrl(filtersFromCatalogSearchParams(params, DEFAULT_FILTERS), pageFromCatalogSearchParams(params));
+  }, [search, restoreCatalogUrl]);
 
   return (
     <StorefrontShell currentView="shop" activeCategoryId={filters.categoryId}>
@@ -65,7 +47,7 @@ function CatalogContent() {
         mode="shop"
         lang={lang}
         themeId={themeId}
-        products={products}
+        products={catalogProducts}
         categories={categories}
         brands={brands}
         useCaseTags={useCaseTags}
@@ -78,6 +60,14 @@ function CatalogContent() {
         onNavigate={handleNavigate}
         onSelectProduct={handleSelectProduct}
         onRequestProduct={(prod) => setRequestModalProduct(prod)}
+        remoteCatalog
+        catalogPagination={catalogPagination}
+        catalogAttributeFilters={catalogAttributeFilters}
+        attributeLabelCache={attributeLabelCache}
+        catalogIsLoading={catalogIsLoading}
+        catalogError={catalogError}
+        onRetryCatalog={retryCatalog}
+        onCatalogPageChange={setCatalogPage}
       />
     </StorefrontShell>
   );

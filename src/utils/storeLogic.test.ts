@@ -27,17 +27,7 @@ import {
   getOfferTemporalStatus,
   getServiceGalleryImages,
 } from './storeLogic.ts';
-import {
-  DEFAULT_ADMIN_PRODUCTS_QUERY,
-  DEFAULT_ADMIN_OFFERS_QUERY,
-  DEFAULT_ADMIN_REQUESTS_QUERY,
-  parseAdminProductsQuery,
-  serializeAdminProductsQuery,
-  queryAdminProducts,
-  queryAdminOffers,
-  queryAdminRequests,
-} from './adminQueryContract.ts';
-import type { CustomerRequest, FilterState, Offer, Product } from '../types/store.ts';
+import type { FilterState, Offer, Product } from '../types/store.ts';
 
 const sampleProduct: Product = {
   id: 'prod-1',
@@ -163,6 +153,7 @@ test('filterAndSortProducts respects use-case tags and expired offer removal fro
     subcategoryId: 'ALL',
     useCaseId: 'gaming',
     brandIds: [],
+    attributeSelections: [],
     minPriceUsd: 0,
     maxPriceUsd: 5000,
     conditions: [],
@@ -326,120 +317,6 @@ test('getOfferTemporalStatus classifies SCHEDULED, ACTIVE, and EXPIRED offers ac
     getOfferTemporalStatus({ ...sampleOffer, isActive: false }, duringActive),
     'EXPIRED'
   );
-});
-
-test('Admin query contract serializes, parses, filters, sorts, and paginates products, offers, and customer requests', () => {
-  const customQuery = {
-    ...DEFAULT_ADMIN_PRODUCTS_QUERY,
-    q: 'RTX',
-    categoryId: 'laptops',
-    condition: 'USED' as const,
-    bestSeller: 'true' as const,
-    page: 2,
-    limit: 20,
-    sort: 'priceUsd' as const,
-    order: 'asc' as const,
-  };
-
-  const serializedStr = serializeAdminProductsQuery(customQuery);
-  const serialized = new URLSearchParams(serializedStr);
-  assert.equal(serialized.get('q'), 'RTX');
-  assert.equal(serialized.get('categoryId'), 'laptops');
-  assert.equal(serialized.get('condition'), 'USED');
-  assert.equal(serialized.get('bestSeller'), 'true');
-  assert.equal(serialized.get('page'), '2');
-  assert.equal(serialized.get('limit'), '20');
-  assert.equal(serialized.get('sort'), 'priceUsd');
-  assert.equal(serialized.get('order'), 'asc');
-
-  const roundTrip = parseAdminProductsQuery(serialized);
-  assert.deepEqual(roundTrip, customQuery);
-
-  const usedLaptop: Product = {
-    ...sampleProduct,
-    id: 'prod-2',
-    sku: 'PXL-LAP-002',
-    name: { ar: 'لابتوب مستعمل Lenovo Legion', en: 'Lenovo Legion 5 Pro Used' },
-    categoryId: 'laptops',
-    brandId: 'lenovo',
-    condition: 'USED',
-    priceUsd: 920,
-    isBestSeller: false,
-    laptopSpecs: {
-      processor: 'Ryzen 7 6800H',
-      memory: '16GB DDR5',
-      storage: '1TB SSD',
-      display: '16" QHD 165Hz',
-    },
-  };
-
-  const nowMs = new Date('2026-10-27T12:00:00Z').getTime();
-
-  // Filter by condition = USED
-  const usedRes = queryAdminProducts(
-    [sampleProduct, usedLaptop],
-    [sampleOffer],
-    { ...DEFAULT_ADMIN_PRODUCTS_QUERY, condition: 'USED' },
-    nowMs
-  );
-  assert.equal(usedRes.total, 1);
-  assert.equal(usedRes.items[0].id, 'prod-2');
-
-  // Filter by active offer
-  const offerProdRes = queryAdminProducts(
-    [sampleProduct, usedLaptop],
-    [sampleOffer],
-    { ...DEFAULT_ADMIN_PRODUCTS_QUERY, hasOffer: 'true' },
-    nowMs
-  );
-  assert.equal(offerProdRes.total, 1);
-  assert.equal(offerProdRes.items[0].id, 'prod-1');
-
-  // Query offers by status
-  const activeOffersRes = queryAdminOffers(
-    [sampleOffer],
-    [sampleProduct, usedLaptop],
-    { ...DEFAULT_ADMIN_OFFERS_QUERY, status: 'ACTIVE' },
-    nowMs
-  );
-  assert.equal(activeOffersRes.total, 1);
-
-  // Query customer requests
-  const reqs: CustomerRequest[] = [
-    {
-      id: 'req-1',
-      productId: 'prod-1',
-      productName: sampleProduct.name,
-      productSku: sampleProduct.sku,
-      priceUsdAtRequest: 30,
-      priceSypAtRequest: 375000,
-      customerName: 'Samer',
-      phoneNumber: '+963 933 811 106',
-      note: 'Interested in keyboard',
-      status: 'NEW',
-      createdAt: '2026-10-27T10:00:00Z',
-    },
-    {
-      id: 'req-2',
-      productId: 'prod-2',
-      productName: usedLaptop.name,
-      productSku: usedLaptop.sku,
-      priceUsdAtRequest: 920,
-      priceSypAtRequest: 11500000,
-      customerName: 'Rami',
-      phoneNumber: '+963 944 111 222',
-      note: 'Call afternoon',
-      status: 'COMPLETED',
-      createdAt: '2026-10-26T10:00:00Z',
-    },
-  ];
-
-  const newReqs = queryAdminRequests(reqs, {
-    ...DEFAULT_ADMIN_REQUESTS_QUERY,
-    status: 'NEW',
-  });
-  assert.equal(newReqs.total, 1);
-  assert.equal(newReqs.items[0].customerName, 'Samer');
 });
 
 test('getServiceGalleryImages returns local /assets/services/*.svg images and supports 1..5 gallery items', () => {

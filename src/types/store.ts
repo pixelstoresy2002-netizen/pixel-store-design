@@ -31,6 +31,53 @@ export interface GenericSpec {
   value: BilingualText;
 }
 
+export interface ProductAttribute {
+  id: string;
+  definitionId: string;
+  valueId: string;
+  name: BilingualText;
+  value: BilingualText;
+  sortOrder: number;
+}
+
+export interface AttributeSelection {
+  definitionId: string;
+  valueId: string;
+}
+
+export interface CatalogAttributeFilter {
+  id: string;
+  name: BilingualText;
+  values: Array<{ id: string; value: BilingualText }>;
+}
+
+export type AttributeLabelCache = Record<string, { name: BilingualText; value: BilingualText }>;
+
+export interface ProductVariantSummary {
+  enabled: boolean;
+  axisName: string | null;
+  representative: {
+    priceUsdCents: number | null;
+    stockStatus: AvailabilityStatus;
+    hasAvailableVariant: boolean;
+  };
+  defaultSelectionId: string | null;
+}
+
+export interface PublicProductVariant {
+  id: string;
+  value: string;
+  priceUsdCents: number;
+  stockStatus: AvailabilityStatus;
+  requestable: boolean;
+  imageUrl: string | null;
+  sortOrder: number;
+}
+
+export interface ProductVariantSelection extends ProductVariantSummary {
+  items: PublicProductVariant[];
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -53,6 +100,19 @@ export interface Product {
   isActive?: boolean;
   laptopSpecs?: LaptopSpecs;
   specs: GenericSpec[];
+  attributes?: ProductAttribute[];
+  variants?: ProductVariantSummary;
+  variantSelection?: ProductVariantSelection | null;
+  priceUsdCents?: number | null;
+  effectivePriceUsdCents?: number | null;
+  activeOffer?: {
+    id: string;
+    title: BilingualText;
+    description: BilingualText;
+    priceUsdCents: number;
+    startsAt: string;
+    endsAt: string;
+  };
   createdAt: string;
   updatedAt?: string;
 }
@@ -158,7 +218,7 @@ export interface CustomerRequest {
   adminNote?: string;
   createdAt: string;
   updatedAt?: string;
-  status: 'NEW' | 'CONTACTED' | 'COMPLETED';
+  status: 'NEW' | 'CONTACTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 }
 
 export interface StoreService {
@@ -217,8 +277,9 @@ export interface FilterState {
   subcategoryId: string | 'ALL';
   useCaseId: string | 'ALL';
   brandIds: string[];
+  attributeSelections: AttributeSelection[];
   minPriceUsd: number;
-  maxPriceUsd: number;
+  maxPriceUsd: number | null;
   conditions: ProductCondition[];
   availabilities: AvailabilityStatus[];
   onlyOffers?: boolean;

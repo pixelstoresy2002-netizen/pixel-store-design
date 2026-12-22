@@ -13,8 +13,6 @@ export default function OffersRoutePage() {
     offers,
     settings,
     effectiveNowMs,
-    simulateExpiredOffers,
-    setSimulateExpiredOffers,
     handleNavigate,
     handleSelectProduct,
     setRequestModalProduct,
@@ -29,10 +27,6 @@ export default function OffersRoutePage() {
         offers={offers}
         usdToSypRate={settings.usdToSypRate}
         nowMs={effectiveNowMs}
-        simulateExpiredOffers={simulateExpiredOffers}
-        onToggleSimulateExpired={() =>
-          setSimulateExpiredOffers((prev) => !prev)
-        }
         onNavigate={handleNavigate}
         onSelectProduct={handleSelectProduct}
         onRequestProduct={(prod) => setRequestModalProduct(prod)}

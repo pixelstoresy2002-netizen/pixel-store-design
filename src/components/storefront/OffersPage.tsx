@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Clock, Flame, RotateCcw, Sparkles, TimerOff } from 'lucide-react';
+import { Flame, Sparkles, TimerOff } from 'lucide-react';
 import {
   Brand,
   Language,
@@ -160,8 +160,6 @@ interface OffersPageProps {
   offers: Offer[];
   usdToSypRate: number;
   nowMs: number;
-  simulateExpiredOffers: boolean;
-  onToggleSimulateExpired: () => void;
   onNavigate: (view: StorefrontView, categoryId?: string) => void;
   onSelectProduct: (productId: string) => void;
   onRequestProduct: (product: Product) => void;
@@ -174,8 +172,6 @@ export const OffersPage: React.FC<OffersPageProps> = ({
   offers,
   usdToSypRate,
   nowMs,
-  simulateExpiredOffers,
-  onToggleSimulateExpired,
   onNavigate,
   onSelectProduct,
   onRequestProduct,
@@ -233,59 +229,6 @@ export const OffersPage: React.FC<OffersPageProps> = ({
             </p>
           </div>
 
-          {/* Internal Development Only: Protected behind explicit ?dev_offer_sim=1 flag (Hidden from Client Preview) */}
-          {typeof window !== 'undefined' &&
-            new URLSearchParams(window.location.search).get(
-              'dev_offer_sim'
-            ) === '1' && (
-              <div
-                data-testid="dev-offer-expiry-simulator"
-                className="p-4 rounded-xl bg-white/10 border border-white/15 space-y-2.5 shrink-0 max-w-sm"
-              >
-                <div className="flex items-center gap-2 text-xs font-bold text-[#EF875D]">
-                  <Clock className="w-4 h-4" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'معاينة سلوك انتهاء العروض (Dev Only)'
-                      : 'Expired-Offer Behavior Simulator (Dev Only)'}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
-                  {lang === 'ar'
-                    ? 'اختبر كيف تختفي العروض المنتهية تلقائياً وتعود المنتجات لسعرها الأصلي في الكتالوج:'
-                    : 'Test how expired offers automatically disappear and revert to regular USD pricing:'}
-                </p>
-                <button
-                  type="button"
-                  onClick={onToggleSimulateExpired}
-                  className={`w-full py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors ${
-                    simulateExpiredOffers
-                      ? 'bg-[#EF875D] text-[#111318]'
-                      : 'bg-[#8E4DEB] hover:bg-[#7A38D8] text-white'
-                  }`}
-                >
-                  {simulateExpiredOffers ? (
-                    <>
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>
-                        {lang === 'ar'
-                          ? 'إعادة تفعيل العروض الحية (Restore Active Offers)'
-                          : 'Restore Active Offers'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <TimerOff className="w-3.5 h-3.5" />
-                      <span>
-                        {lang === 'ar'
-                          ? 'محاكاة انتهاء وقت العروض (Simulate Expiry)'
-                          : 'Simulate Offer Expiration (+5 Days)'}
-                      </span>
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
         </div>
       </div>
 
@@ -307,15 +250,6 @@ export const OffersPage: React.FC<OffersPageProps> = ({
             </p>
           </div>
           <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onToggleSimulateExpired}
-              className="px-4 py-2.5 rounded-lg bg-[#8E4DEB] text-white text-xs font-bold"
-            >
-              {lang === 'ar'
-                ? 'إعادة تشغيل العروض النشطة'
-                : 'Restore Active Offers'}
-            </button>
             <button
               type="button"
               onClick={() => onNavigate('shop', 'ALL')}

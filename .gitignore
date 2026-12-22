@@ -13,4 +13,6 @@ coverage/
 pixel-store-post-fix-review/
 pixel-store-visual-review/
 .env*
+
 !.env.example
+/project-gallary

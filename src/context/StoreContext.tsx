@@ -1,1027 +1,145 @@
 'use client';
-
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { StorefrontView } from '../components/storefront/StoreHeader';
-import {
-  createInitialOffers,
-  INITIAL_BRANDS,
-  INITIAL_CATEGORIES,
-  INITIAL_CUSTOMER_REQUESTS,
-  INITIAL_HERO_SLIDES,
-  INITIAL_PRODUCTS,
-  INITIAL_PROMO_BANNERS,
-  INITIAL_SERVICES,
-  INITIAL_STORE_SETTINGS,
-  INITIAL_USE_CASE_TAGS,
-} from '../data/mockStoreData';
-import {
-  ArabicFontId,
-  Brand,
-  Category,
-  CustomerRequest,
-  DesignThemeId,
-  FilterState,
-  HeroSlide,
-  Language,
-  Offer,
-  Product,
-  PromoBanner,
-  StoreService,
-  StoreSettings,
-  UseCaseTag,
-} from '../types/store';
-import {
-  DEFAULT_ARABIC_FONT_ID,
-  DEFAULT_THEME_ID,
-  isOfferActive,
-  isPhoneLinkVerified,
-} from '../utils/storeLogic';
+import type { StorefrontView } from '@/components/storefront/StoreHeader';
+import type { ArabicFontId, AttributeLabelCache, Brand, CatalogAttributeFilter, Category, DesignThemeId, FilterState, HeroSlide, Language, Offer, Product, PromoBanner, StoreService, StoreSettings, UseCaseTag } from '@/types/store';
+import { DEFAULT_ARABIC_FONT_ID, DEFAULT_THEME_ID, isOfferActive } from '@/utils/storeLogic';
+import { CATALOG_PAGE_SIZE, catalogHistoryUrl, catalogUrl, type CatalogPagination } from '@/lib/catalog-contract';
+import { canApplyCatalogResponse } from '@/lib/catalog-request-state';
+import { getPublicProduct, mapApiProduct, submitCustomerInterest, type CustomerInterestResponse, emptySettings, type StorefrontDataStatus, type StorefrontInitialData } from '@/lib/storefront-api';
+import { isRequestableVariant, isVariantFamily, productDetailPath, selectedVariant, type CustomerInterestPayload } from '@/lib/variant-selection';
+import { mergeAttributeLabels, normalizeAttributeSelections, readAttributeFilters } from '@/lib/catalog-attributes';
 
-export const DEFAULT_FILTERS: FilterState = {
-  searchQuery: '',
-  categoryId: 'ALL',
-  subcategoryId: 'ALL',
-  useCaseId: 'ALL',
-  brandIds: [],
-  minPriceUsd: 0,
-  maxPriceUsd: 5000,
-  conditions: [],
-  availabilities: [],
-  onlyOffers: false,
-  onlyBestSellers: false,
-  onlyNewArrivals: false,
-  sortBy: 'featured',
+export const DEFAULT_FILTERS: FilterState = { searchQuery: '', categoryId: 'ALL', subcategoryId: 'ALL', useCaseId: 'ALL', brandIds: [], attributeSelections: [], minPriceUsd: 0, maxPriceUsd: null, conditions: [], availabilities: [], onlyOffers: false, onlyBestSellers: false, onlyNewArrivals: false, sortBy: 'featured' };
+type Value = {
+  storefrontDataStatus: StorefrontDataStatus; lang: Language; themeId: DesignThemeId; fontId: ArabicFontId; settings: StoreSettings; products: Product[]; catalogProducts: Product[]; catalogPagination: CatalogPagination; catalogAttributeFilters: CatalogAttributeFilter[] | undefined; attributeLabelCache: AttributeLabelCache; catalogIsLoading: boolean; catalogError: string | null; retryCatalog: () => void; categories: Category[]; brands: Brand[]; useCaseTags: UseCaseTag[]; offers: Offer[]; heroSlides: HeroSlide[]; promoBanners: PromoBanner[]; services: StoreService[]; selectedServiceId: string | 'ALL'; filters: FilterState; selectedProductId: string; requestModalProduct: Product | null; requestModalVariantId: string | null; effectiveNowMs: number; activeOffersCount: number; pendingRequestsCount: number; setSelectedServiceId: (id: string | 'ALL') => void; setFilters: React.Dispatch<React.SetStateAction<FilterState>>; updateFilters: (next: Partial<FilterState>) => void; restoreCatalogUrl: (filters: FilterState, page: number) => void; resetFilters: () => void; setCatalogPage: (page: number, options?: { syncHistory?: boolean }) => void; setSelectedProductId: (id: string) => void; setRequestModalProduct: (product: Product | null) => void; setRequestModalVariantId: (id: string | null) => void; openRequestForProduct: (product: Product, variantId?: string | null) => void; refreshRequestProduct: (requireVariantSelection?: boolean) => Promise<boolean>; handleToggleLanguage: () => void; handleNavigate: (view: StorefrontView, categoryId?: string, subcategoryId?: string, useCaseId?: string) => void; handleSearchSubmit: (query: string) => void; handleSelectProduct: (productId: string) => void; handleSubmitCustomerRequest: (payload: CustomerInterestPayload) => Promise<CustomerInterestResponse>;
 };
+const Context = createContext<Value | null>(null);
+const same = (a: FilterState, b: FilterState) => JSON.stringify(a) === JSON.stringify(b);
 
-const STORAGE_KEY_SERVICES = 'pixel_store_services_v3';
-const STORAGE_KEY_SETTINGS = 'pixel_store_settings_v2';
-const STORAGE_KEY_PRODUCTS = 'pixel_store_products_v2';
-const STORAGE_KEY_REQUESTS = 'pixel_store_requests_v2';
-const STORAGE_KEY_OFFERS = 'pixel_store_offers_v2';
-const STORAGE_KEY_CATEGORIES = 'pixel_store_categories_v2';
-const STORAGE_KEY_BRANDS = 'pixel_store_brands_v2';
-const STORAGE_KEY_USECASES = 'pixel_store_usecases_v2';
-const STORAGE_KEY_HERO_SLIDES = 'pixel_store_hero_slides_v2';
-const STORAGE_KEY_PROMO_BANNERS = 'pixel_store_promo_banners_v2';
-const STORAGE_KEY_LANG = 'pixel_store_lang_v2';
-
-// Deterministic anchor timestamp so SSR and initial client hydration match to the millisecond
-const SSR_ANCHOR_NOW_MS = 1793793600000;
-
-interface StoreContextValue {
-  lang: Language;
-  themeId: DesignThemeId;
-  fontId: ArabicFontId;
-  settings: StoreSettings;
-  products: Product[];
-  categories: Category[];
-  brands: Brand[];
-  useCaseTags: UseCaseTag[];
-  offers: Offer[];
-  heroSlides: HeroSlide[];
-  promoBanners: PromoBanner[];
-  customerRequests: CustomerRequest[];
-  services: StoreService[];
-  selectedServiceId: string | 'ALL';
-  filters: FilterState;
-  selectedProductId: string;
-  requestModalProduct: Product | null;
-  effectiveNowMs: number;
-  activeOffersCount: number;
-  pendingRequestsCount: number;
-  simulateExpiredOffers: boolean;
-  setSelectedServiceId: (id: string | 'ALL') => void;
-  setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
-  updateFilters: (next: Partial<FilterState>) => void;
-  resetFilters: () => void;
-  setSelectedProductId: (id: string) => void;
-  setRequestModalProduct: (product: Product | null) => void;
-  setSimulateExpiredOffers: React.Dispatch<React.SetStateAction<boolean>>;
-  handleToggleLanguage: () => void;
-  handleNavigate: (
-    view: StorefrontView,
-    categoryId?: string,
-    subcategoryId?: string,
-    useCaseId?: string
-  ) => void;
-  handleSearchSubmit: (query: string) => void;
-  handleSelectProduct: (productId: string) => void;
-  handleSubmitCustomerRequest: (payload: {
-    product: Product;
-    customerName: string;
-    phoneNumber: string;
-    note: string;
-    priceUsd: number;
-    priceSyp: number;
-  }) => void;
-  handleSaveProduct: (prod: Product) => void;
-  handleDeleteProduct: (productId: string) => void;
-  handleToggleBestSeller: (productId: string) => void;
-  handleSaveCategory: (cat: Category) => void;
-  handleDeleteCategory: (categoryId: string) => boolean;
-  handleSaveBrand: (brand: Brand) => void;
-  handleDeleteBrand: (brandId: string) => boolean;
-  handleSaveUseCaseTag: (tag: UseCaseTag) => void;
-  handleDeleteUseCaseTag: (tagId: string) => void;
-  handleSaveOffer: (offer: Offer) => void;
-  handleDeleteOffer: (offerId: string) => void;
-  handleSaveHeroSlide: (slide: HeroSlide) => void;
-  handleReorderHeroSlides: (slides: HeroSlide[]) => void;
-  handleDeleteHeroSlide: (slideId: string) => void;
-  handleSavePromoBanner: (banner: PromoBanner) => void;
-  handleReorderPromoBanners: (banners: PromoBanner[]) => void;
-  handleSaveService: (srv: StoreService) => void;
-  handleDeleteService: (serviceId: string) => void;
-  handleUpdateRequestStatus: (
-    requestId: string,
-    status: CustomerRequest['status'],
-    adminNote?: string
-  ) => void;
-  handleDeleteCustomerRequest: (requestId: string) => void;
-  handleResetDemoData: () => void;
-  setSettings: React.Dispatch<React.SetStateAction<StoreSettings>>;
-}
-
-const StoreContext = createContext<StoreContextValue | null>(null);
-
-export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const router = useRouter();
-  const pathname = usePathname();
-
-  const [lang, setLang] = useState<Language>('ar');
-  const themeId: DesignThemeId = DEFAULT_THEME_ID;
-  const fontId: ArabicFontId = DEFAULT_ARABIC_FONT_ID;
-
-  const [settings, setSettings] = useState<StoreSettings>(
-    INITIAL_STORE_SETTINGS
-  );
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
-  const [brands, setBrands] = useState<Brand[]>(INITIAL_BRANDS);
-  const [useCaseTags, setUseCaseTags] = useState<UseCaseTag[]>(
-    INITIAL_USE_CASE_TAGS
-  );
-  const [offers, setOffers] = useState<Offer[]>(() =>
-    createInitialOffers(SSR_ANCHOR_NOW_MS)
-  );
-  const [heroSlides, setHeroSlides] =
-    useState<HeroSlide[]>(INITIAL_HERO_SLIDES);
-  const [promoBanners, setPromoBanners] = useState<PromoBanner[]>(
-    INITIAL_PROMO_BANNERS
-  );
-  const [customerRequests, setCustomerRequests] = useState<CustomerRequest[]>(
-    INITIAL_CUSTOMER_REQUESTS
-  );
-  const [services, setServices] = useState<StoreService[]>(INITIAL_SERVICES);
-  const [selectedServiceId, setSelectedServiceId] = useState<string | 'ALL'>(
-    'ALL'
-  );
-
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
-  const [selectedProductId, setSelectedProductId] = useState<string>(
-    INITIAL_PRODUCTS[0].id
-  );
-  const [requestModalProduct, setRequestModalProduct] =
-    useState<Product | null>(null);
-
-  const [realNowMs, setRealNowMs] = useState<number>(SSR_ANCHOR_NOW_MS);
-  const [simulateExpiredOffers, setSimulateExpiredOffers] =
-    useState<boolean>(false);
-  const [hydratedFromStorage, setHydratedFromStorage] = useState(false);
-
-  // Hydrate persisted state from localStorage after mount (zero SSR hydration mismatch)
+export function StoreProvider({ children, initialData }: { children: React.ReactNode; initialData: StorefrontInitialData }) {
+  const router = useRouter(), pathname = usePathname();
+  const [lang, setLang] = useState<Language>('ar'), [filters, setFilters] = useState(DEFAULT_FILTERS), [catalogPage, setCatalogPageState] = useState(1), [catalogProducts, setCatalogProducts] = useState(initialData.catalogProducts ?? initialData.products), [catalogPagination, setCatalogPagination] = useState<CatalogPagination>(initialData.catalogPagination ?? { page: 1, limit: CATALOG_PAGE_SIZE, total: initialData.products.length, totalPages: Math.ceil(initialData.products.length / CATALOG_PAGE_SIZE) }), [catalogIsLoading, setCatalogIsLoading] = useState(false), [catalogError, setCatalogError] = useState<string | null>(null), [retry, setRetry] = useState(0), [selectedServiceId, setSelectedServiceId] = useState<string | 'ALL'>('ALL'), [selectedProductId, setSelectedProductId] = useState(''), [requestModalProduct, setRequestModalProductState] = useState<Product | null>(null), [requestModalVariantId, setRequestModalVariantId] = useState<string | null>(null), [effectiveNowMs] = useState(() => Date.now());
+  const [catalogAttributeFilters, setCatalogAttributeFilters] = useState(initialData.catalogAttributeFilters);
+  const [attributeLabelCache, setAttributeLabelCache] = useState<AttributeLabelCache>(() => mergeAttributeLabels({}, initialData.catalogAttributeFilters ?? []));
+  const attributeSupported = catalogAttributeFilters !== undefined;
+  const initialUrl = useRef(catalogUrl(DEFAULT_FILTERS, 1)), handledInitial = useRef(false), lastUrl = useRef<string | null>(null), sequence = useRef(0);
+  const settings = initialData.settings ?? emptySettings();
+  const updateFilters = useCallback((next: Partial<FilterState>) => { const merged = { ...filters, ...next, attributeSelections: normalizeAttributeSelections(next.attributeSelections ?? filters.attributeSelections) }; if (same(filters, merged)) return; setCatalogPageState(1); setFilters(merged); if (pathname === '/catalog') window.history.pushState(null, '', catalogHistoryUrl(merged, 1)); }, [filters, pathname]);
+  const restoreCatalogUrl = useCallback((next: FilterState, page: number) => { setFilters((current) => same(current, next) ? current : next); setCatalogPageState((current) => current === page ? current : page); }, []);
+  const resetFilters = useCallback(() => { if (!same(filters, DEFAULT_FILTERS)) { setCatalogPageState(1); setFilters(DEFAULT_FILTERS); if (pathname === '/catalog') window.history.pushState(null, '', catalogHistoryUrl(DEFAULT_FILTERS, 1)); } }, [filters, pathname]);
+  const setCatalogPage = useCallback((page: number, options: { syncHistory?: boolean } = {}) => { const next = Math.max(1, Math.trunc(page) || 1); setCatalogPageState(next); if (options.syncHistory !== false && (pathname === '/catalog' || pathname.startsWith('/category/'))) window.history.pushState(null, '', catalogHistoryUrl(filters, next, pathname)); }, [filters, pathname]);
+  const retryCatalog = useCallback(() => { lastUrl.current = null; setRetry((v) => v + 1); }, []);
   useEffect(() => {
-    try {
-      const savedLang = window.localStorage.getItem(STORAGE_KEY_LANG);
-      if (savedLang === 'ar' || savedLang === 'en') {
-        setLang(savedLang);
-      }
-      const savedServices = window.localStorage.getItem(STORAGE_KEY_SERVICES);
-      if (savedServices) {
-        const parsed = JSON.parse(savedServices);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const initialSrvMap = new Map(
-            INITIAL_SERVICES.map((item) => [item.id, item])
-          );
-          const mergedServices = parsed.map((srv: StoreService) => {
-            const seed = initialSrvMap.get(srv.id);
-            const hasValidAssetPrimary =
-              srv.primaryImage &&
-              (srv.primaryImage.startsWith('/assets/') ||
-                srv.primaryImage.startsWith('http'));
-            return {
-              ...seed,
-              ...srv,
-              primaryImage: hasValidAssetPrimary
-                ? srv.primaryImage
-                : seed?.primaryImage ?? srv.primaryImage,
-              galleryImages:
-                Array.isArray(srv.galleryImages) &&
-                srv.galleryImages.length > 0
-                  ? srv.galleryImages
-                  : seed?.galleryImages ?? [],
-              summary: srv.summary ?? seed?.summary,
-            };
-          });
-          setServices(mergedServices);
-        }
-      }
-      const savedSettings = window.localStorage.getItem(STORAGE_KEY_SETTINGS);
-      if (savedSettings) {
-        const parsed = JSON.parse(savedSettings);
-        if (parsed && typeof parsed.usdToSypRate === 'number') {
-          setSettings({
-            ...INITIAL_STORE_SETTINGS,
-            ...parsed,
-            phone: isPhoneLinkVerified(parsed.phone)
-              ? parsed.phone
-              : INITIAL_STORE_SETTINGS.phone,
-          });
-        }
-      }
-      const savedProducts = window.localStorage.getItem(STORAGE_KEY_PRODUCTS);
-      if (savedProducts) {
-        const parsed = JSON.parse(savedProducts);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const initialMap = new Map(
-            INITIAL_PRODUCTS.map((item) => [item.id, item])
-          );
-          const mergedProducts = parsed.map((item: Product) => {
-            const seed = initialMap.get(item.id);
-            if (
-              seed?.galleryImages &&
-              (!item.galleryImages || item.galleryImages.length < 3)
-            ) {
-              return {
-                ...item,
-                galleryImages: seed.galleryImages,
-              };
-            }
-            return item;
-          });
-          setProducts(mergedProducts);
-        }
-      }
-      const savedRequests = window.localStorage.getItem(STORAGE_KEY_REQUESTS);
-      if (savedRequests) {
-        const parsed = JSON.parse(savedRequests);
-        if (Array.isArray(parsed)) {
-          setCustomerRequests(parsed);
-        }
-      }
-      const savedOffers = window.localStorage.getItem(STORAGE_KEY_OFFERS);
-      if (savedOffers) {
-        const parsed = JSON.parse(savedOffers);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setOffers(parsed);
-        }
-      }
-      const savedCategories =
-        window.localStorage.getItem(STORAGE_KEY_CATEGORIES);
-      if (savedCategories) {
-        const parsed = JSON.parse(savedCategories);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setCategories(parsed);
-        }
-      }
-      const savedBrands = window.localStorage.getItem(STORAGE_KEY_BRANDS);
-      if (savedBrands) {
-        const parsed = JSON.parse(savedBrands);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setBrands(parsed);
-        }
-      }
-      const savedUseCases = window.localStorage.getItem(STORAGE_KEY_USECASES);
-      if (savedUseCases) {
-        const parsed = JSON.parse(savedUseCases);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setUseCaseTags(parsed);
-        }
-      }
-      const savedHeroSlides = window.localStorage.getItem(
-        STORAGE_KEY_HERO_SLIDES
-      );
-      if (savedHeroSlides) {
-        const parsed = JSON.parse(savedHeroSlides);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setHeroSlides(parsed);
-        }
-      }
-      const savedPromoBanners = window.localStorage.getItem(
-        STORAGE_KEY_PROMO_BANNERS
-      );
-      if (savedPromoBanners) {
-        const parsed = JSON.parse(savedPromoBanners);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setPromoBanners(parsed);
-        }
-      }
-    } catch {
-      // Ignore storage read errors
-    } finally {
-      setHydratedFromStorage(true);
-    }
-  }, []);
-
-  // Tick countdown clock every 1s on client
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setRealNowMs((prev) => prev + 1000);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  // Sync HTML dir and lang attributes whenever language changes
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    if (hydratedFromStorage) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY_LANG, lang);
-      } catch {
-        // Ignore storage write errors
-      }
-    }
-  }, [lang, hydratedFromStorage]);
-
-  // Apply locked Theme ("contrast") and Arabic Font ("Cairo") on documentElement
-  useEffect(() => {
-    document.documentElement.dataset.theme = themeId;
-    document.documentElement.dataset.arabicFont = 'Cairo';
-  }, [themeId]);
-
-  // Persist services, settings, products, and requests after initial hydration
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_SERVICES,
-        JSON.stringify(services)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [services, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_SETTINGS,
-        JSON.stringify(settings)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [settings, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_PRODUCTS,
-        JSON.stringify(products)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [products, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_REQUESTS,
-        JSON.stringify(customerRequests)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [customerRequests, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY_OFFERS, JSON.stringify(offers));
-    } catch {
-      // Ignore
-    }
-  }, [offers, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_CATEGORIES,
-        JSON.stringify(categories)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [categories, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY_BRANDS, JSON.stringify(brands));
-    } catch {
-      // Ignore
-    }
-  }, [brands, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_USECASES,
-        JSON.stringify(useCaseTags)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [useCaseTags, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_HERO_SLIDES,
-        JSON.stringify(heroSlides)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [heroSlides, hydratedFromStorage]);
-
-  useEffect(() => {
-    if (!hydratedFromStorage) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_PROMO_BANNERS,
-        JSON.stringify(promoBanners)
-      );
-    } catch {
-      // Ignore
-    }
-  }, [promoBanners, hydratedFromStorage]);
-
-  const effectiveNowMs = simulateExpiredOffers
-    ? realNowMs + 6 * 24 * 60 * 60 * 1000
-    : realNowMs;
-
-  const activeOffersCount = useMemo(
-    () => offers.filter((o) => isOfferActive(o, effectiveNowMs)).length,
-    [offers, effectiveNowMs]
-  );
-
-  const pendingRequestsCount = useMemo(
-    () => customerRequests.filter((r) => r.status === 'NEW').length,
-    [customerRequests]
-  );
-
-  const handleToggleLanguage = useCallback(() => {
-    setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
-  }, []);
-
-  const updateFilters = useCallback((next: Partial<FilterState>) => {
-    setFilters((prev) => ({ ...prev, ...next }));
-  }, []);
-
-  const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_FILTERS);
-  }, []);
-
-  const handleNavigate = useCallback(
-    (
-      view: StorefrontView,
-      categoryId?: string,
-      subcategoryId?: string,
-      useCaseId?: string
-    ) => {
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
-      if (view === 'home') {
-        setFilters((prev) =>
-          prev.searchQuery ? { ...prev, searchQuery: '' } : prev
-        );
-        router.push('/');
+    const url = catalogUrl(filters, catalogPage, CATALOG_PAGE_SIZE, attributeSupported);
+    if (!handledInitial.current) {
+      handledInitial.current = true;
+      if (initialData.status === 'ready' && url === initialUrl.current) {
+        lastUrl.current = url;
         return;
       }
-
-      if (view === 'services') {
-        setFilters((prev) =>
-          prev.searchQuery ? { ...prev, searchQuery: '' } : prev
-        );
-        const targetService = categoryId ?? 'ALL';
-        setSelectedServiceId(targetService);
-        if (targetService !== 'ALL') {
-          router.push(`/services/${encodeURIComponent(targetService)}`);
-        } else {
-          router.push('/services');
+    }
+    if (url === lastUrl.current) return;
+    lastUrl.current = url;
+    const controller = new AbortController();
+    const current = ++sequence.current;
+    setCatalogIsLoading(true);
+    setCatalogError(null);
+    let settled = false;
+    void fetch(url, { signal: controller.signal, headers: { accept: 'application/json' } })
+      .then(async (response) => {
+        const body = await response.json() as { data?: { items?: Product[]; pagination?: CatalogPagination; attributeFilters?: unknown }; error?: { message?: string } };
+        if (!response.ok || !Array.isArray(body.data?.items) || !body.data.pagination) {
+          throw new Error(body.error?.message || 'Catalog data is temporarily unavailable.');
         }
-        return;
-      }
-
-      if (view === 'shop') {
-        const isBestSellersShortcut = subcategoryId === 'BEST_SELLERS';
-        const isNewArrivalsShortcut = subcategoryId === 'NEW_ARRIVALS';
-        setFilters({
-          ...DEFAULT_FILTERS,
-          categoryId: categoryId ?? 'ALL',
-          onlyBestSellers: isBestSellersShortcut,
-          onlyNewArrivals: isNewArrivalsShortcut,
-        });
-        if (isBestSellersShortcut) {
-          router.push('/catalog?bestSellers=1');
-        } else if (isNewArrivalsShortcut) {
-          router.push('/catalog?newArrivals=1');
-        } else if (categoryId && categoryId !== 'ALL') {
-          router.push(`/category/${encodeURIComponent(categoryId)}`);
-        } else {
-          router.push('/catalog');
+        if (!canApplyCatalogResponse(current, sequence.current, controller.signal.aborted)) return;
+        const metadata = readAttributeFilters(body.data.attributeFilters);
+        setCatalogAttributeFilters(metadata);
+        if (metadata) setAttributeLabelCache((cache) => mergeAttributeLabels(cache, metadata));
+        if (!metadata && attributeSupported && filters.attributeSelections.length > 0) {
+          lastUrl.current = catalogUrl(filters, catalogPage, CATALOG_PAGE_SIZE, false);
         }
-        return;
-      }
-
-      if (view === 'category') {
-        const targetCat = categoryId ?? 'ALL';
-        const targetSub = subcategoryId ?? 'ALL';
-        const targetUseCase = useCaseId ?? 'ALL';
-        setFilters({
-          ...DEFAULT_FILTERS,
-          categoryId: targetCat,
-          subcategoryId: targetSub,
-          useCaseId: targetUseCase,
-        });
-        if (targetCat === 'ALL') {
-          router.push('/catalog');
-        } else if (targetSub !== 'ALL') {
-          const qs =
-            targetUseCase !== 'ALL'
-              ? `?useCase=${encodeURIComponent(targetUseCase)}`
-              : '';
-          router.push(
-            `/category/${encodeURIComponent(targetCat)}/${encodeURIComponent(targetSub)}${qs}`
-          );
-        } else {
-          const qs =
-            targetUseCase !== 'ALL'
-              ? `?useCase=${encodeURIComponent(targetUseCase)}`
-              : '';
-          router.push(`/category/${encodeURIComponent(targetCat)}${qs}`);
+        const pagination = body.data.pagination;
+        if (pagination.totalPages > 0 && pagination.page > pagination.totalPages) {
+          setCatalogPageState(pagination.totalPages);
+          if (pathname === '/catalog' || pathname.startsWith('/category/')) window.history.replaceState(null, '', catalogHistoryUrl(filters, pagination.totalPages, pathname));
+          return;
         }
-        return;
-      }
-
-      if (view === 'offers') {
-        setFilters((prev) =>
-          prev.searchQuery ? { ...prev, searchQuery: '' } : prev
-        );
-        router.push('/offers');
-        return;
-      }
-
-      if (view === 'contact') {
-        setFilters((prev) =>
-          prev.searchQuery ? { ...prev, searchQuery: '' } : prev
-        );
-        router.push('/contact');
-        return;
-      }
-    },
-    [router]
-  );
-
-  const handleSearchSubmit = useCallback(
-    (query: string) => {
-      setFilters((prev) => ({
-        ...prev,
-        searchQuery: query,
-      }));
-      if (
-        query.trim() !== '' &&
-        pathname !== '/catalog' &&
-        !pathname.startsWith('/category')
-      ) {
-        router.push('/catalog');
-      }
-    },
-    [pathname, router]
-  );
-
-  const handleSelectProduct = useCallback(
-    (productId: string) => {
-      setFilters((prev) =>
-        prev.searchQuery ? { ...prev, searchQuery: '' } : prev
-      );
-      setSelectedProductId(productId);
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      router.push(`/products/${encodeURIComponent(productId)}`);
-    },
-    [router]
-  );
-
-  const handleSubmitCustomerRequest = useCallback(
-    (payload: {
-      product: Product;
-      customerName: string;
-      phoneNumber: string;
-      note: string;
-      priceUsd: number;
-      priceSyp: number;
-    }) => {
-      const newReq: CustomerRequest = {
-        id: `req-${Date.now()}`,
-        productId: payload.product.id,
-        productName: payload.product.name,
-        productSku: payload.product.sku,
-        priceUsdAtRequest: payload.priceUsd,
-        priceSypAtRequest: payload.priceSyp,
-        customerName: payload.customerName,
-        phoneNumber: payload.phoneNumber,
-        note: payload.note,
-        createdAt: new Date().toISOString(),
-        status: 'NEW',
-      };
-      setCustomerRequests((prev) => [newReq, ...prev]);
-    },
-    []
-  );
-
-  const handleSaveProduct = useCallback((prod: Product) => {
-    const stamped: Product = {
-      ...prod,
-      updatedAt: new Date().toISOString(),
+        setCatalogProducts(body.data.items.map(mapApiProduct));
+        setCatalogPagination(pagination);
+      })
+      .catch((error) => {
+        if (canApplyCatalogResponse(current, sequence.current, controller.signal.aborted)) {
+          setCatalogError(error instanceof Error ? error.message : 'Catalog data is temporarily unavailable.');
+        }
+      })
+      .finally(() => {
+        settled = true;
+        if (canApplyCatalogResponse(current, sequence.current, controller.signal.aborted)) setCatalogIsLoading(false);
+      });
+    return () => {
+      controller.abort();
+      if (!settled && lastUrl.current === url) lastUrl.current = null;
     };
-    setProducts((prev) => {
-      const exists = prev.some((p) => p.id === stamped.id);
-      return exists
-        ? prev.map((p) => (p.id === stamped.id ? stamped : p))
-        : [stamped, ...prev];
-    });
-  }, []);
-
-  const handleDeleteProduct = useCallback((productId: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== productId));
-    setOffers((prev) => prev.filter((o) => o.productId !== productId));
-  }, []);
-
-  const handleToggleBestSeller = useCallback((productId: string) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === productId
-          ? {
-              ...p,
-              isBestSeller: !p.isBestSeller,
-              updatedAt: new Date().toISOString(),
-            }
-          : p
-      )
-    );
-  }, []);
-
-  const handleSaveCategory = useCallback((cat: Category) => {
-    setCategories((prev) => {
-      const exists = prev.some((c) => c.id === cat.id);
-      return exists
-        ? prev.map((c) => (c.id === cat.id ? cat : c))
-        : [...prev, cat];
-    });
-  }, []);
-
-  const handleDeleteCategory = useCallback(
-    (categoryId: string): boolean => {
-      const hasSubcategories = categories.some(
-        (c) => c.parentId === categoryId
-      );
-      const hasProducts = products.some(
-        (p) => p.categoryId === categoryId || p.subcategoryId === categoryId
-      );
-      if (hasSubcategories || hasProducts) {
-        return false;
-      }
-      setCategories((prev) => prev.filter((c) => c.id !== categoryId));
-      return true;
-    },
-    [categories, products]
-  );
-
-  const handleSaveBrand = useCallback((brand: Brand) => {
-    setBrands((prev) => {
-      const exists = prev.some((b) => b.id === brand.id);
-      return exists
-        ? prev.map((b) => (b.id === brand.id ? brand : b))
-        : [...prev, brand];
-    });
-  }, []);
-
-  const handleDeleteBrand = useCallback(
-    (brandId: string): boolean => {
-      const hasProducts = products.some((p) => p.brandId === brandId);
-      if (hasProducts) {
-        return false;
-      }
-      setBrands((prev) => prev.filter((b) => b.id !== brandId));
-      return true;
-    },
-    [products]
-  );
-
-  const handleSaveUseCaseTag = useCallback((tag: UseCaseTag) => {
-    setUseCaseTags((prev) => {
-      const exists = prev.some((t) => t.id === tag.id);
-      return exists
-        ? prev.map((t) => (t.id === tag.id ? tag : t))
-        : [...prev, tag];
-    });
-  }, []);
-
-  const handleDeleteUseCaseTag = useCallback((tagId: string) => {
-    setUseCaseTags((prev) => prev.filter((t) => t.id !== tagId));
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.useCaseIds.includes(tagId)
-          ? { ...p, useCaseIds: p.useCaseIds.filter((id) => id !== tagId) }
-          : p
-      )
-    );
-    setCategories((prev) =>
-      prev.map((c) =>
-        c.useCaseIds.includes(tagId)
-          ? { ...c, useCaseIds: c.useCaseIds.filter((id) => id !== tagId) }
-          : c
-      )
-    );
-  }, []);
-
-  const handleSaveOffer = useCallback((offer: Offer) => {
-    const stamped: Offer = {
-      ...offer,
-      updatedAt: new Date().toISOString(),
-    };
-    setOffers((prev) => {
-      const existsById = prev.some((o) => o.id === stamped.id);
-      if (existsById) {
-        return prev.map((o) => (o.id === stamped.id ? stamped : o));
-      }
-      return [
-        stamped,
-        ...prev.filter((o) => o.productId !== stamped.productId),
-      ];
-    });
-  }, []);
-
-  const handleDeleteOffer = useCallback((offerId: string) => {
-    setOffers((prev) => prev.filter((o) => o.id !== offerId));
-  }, []);
-
-  const handleSaveHeroSlide = useCallback((slide: HeroSlide) => {
-    setHeroSlides((prev) => {
-      const exists = prev.some((s) => s.id === slide.id);
-      const next = exists
-        ? prev.map((s) => (s.id === slide.id ? slide : s))
-        : [...prev, slide];
-      return [...next].sort((a, b) => a.sortOrder - b.sortOrder);
-    });
-  }, []);
-
-  const handleReorderHeroSlides = useCallback((slides: HeroSlide[]) => {
-    setHeroSlides(
-      slides.map((s, idx) => ({
-        ...s,
-        sortOrder: idx + 1,
-      }))
-    );
-  }, []);
-
-  const handleDeleteHeroSlide = useCallback((slideId: string) => {
-    setHeroSlides((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev
-        .filter((s) => s.id !== slideId)
-        .map((s, idx) => ({ ...s, sortOrder: idx + 1 }));
-    });
-  }, []);
-
-  const handleSavePromoBanner = useCallback((banner: PromoBanner) => {
-    setPromoBanners((prev) => {
-      const exists = prev.some((b) => b.id === banner.id);
-      const next = exists
-        ? prev.map((b) => (b.id === banner.id ? banner : b))
-        : [...prev, banner];
-      return [...next].sort((a, b) => a.sortOrder - b.sortOrder);
-    });
-  }, []);
-
-  const handleReorderPromoBanners = useCallback((banners: PromoBanner[]) => {
-    setPromoBanners(
-      banners.map((b, idx) => ({
-        ...b,
-        sortOrder: idx + 1,
-      }))
-    );
-  }, []);
-
-  const handleSaveService = useCallback((srv: StoreService) => {
-    setServices((prev) => {
-      const exists = prev.some((s) => s.id === srv.id);
-      return exists
-        ? prev.map((s) => (s.id === srv.id ? srv : s))
-        : [srv, ...prev];
-    });
-  }, []);
-
-  const handleDeleteService = useCallback((serviceId: string) => {
-    setServices((prev) => prev.filter((s) => s.id !== serviceId));
-  }, []);
-
-  const handleUpdateRequestStatus = useCallback(
-    (
-      requestId: string,
-      status: CustomerRequest['status'],
-      adminNote?: string
-    ) => {
-      setCustomerRequests((prev) =>
-        prev.map((r) =>
-          r.id === requestId
-            ? {
-                ...r,
-                status,
-                adminNote: adminNote !== undefined ? adminNote : r.adminNote,
-                updatedAt: new Date().toISOString(),
-              }
-            : r
-        )
-      );
-    },
-    []
-  );
-
-  const handleDeleteCustomerRequest = useCallback((requestId: string) => {
-    setCustomerRequests((prev) => prev.filter((r) => r.id !== requestId));
-  }, []);
-
-  const handleResetDemoData = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY_SERVICES);
-      window.localStorage.removeItem(STORAGE_KEY_SETTINGS);
-      window.localStorage.removeItem(STORAGE_KEY_PRODUCTS);
-      window.localStorage.removeItem(STORAGE_KEY_REQUESTS);
-      window.localStorage.removeItem(STORAGE_KEY_OFFERS);
-      window.localStorage.removeItem(STORAGE_KEY_CATEGORIES);
-      window.localStorage.removeItem(STORAGE_KEY_BRANDS);
-      window.localStorage.removeItem(STORAGE_KEY_USECASES);
-      window.localStorage.removeItem(STORAGE_KEY_HERO_SLIDES);
-      window.localStorage.removeItem(STORAGE_KEY_PROMO_BANNERS);
-    } catch {
-      // Ignore
+  }, [attributeSupported, catalogPage, filters, initialData.status, pathname, retry]);
+  const handleNavigate = useCallback((view: StorefrontView, category?: string, sub?: string, useCase?: string) => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'home') return router.push('/');
+    if (view === 'services') {
+      const target = category ?? 'ALL';
+      setSelectedServiceId(target);
+      return router.push(target === 'ALL' ? '/services' : '/services/' + encodeURIComponent(target));
     }
-    setSettings(INITIAL_STORE_SETTINGS);
-    setProducts(INITIAL_PRODUCTS);
-    setCategories(INITIAL_CATEGORIES);
-    setBrands(INITIAL_BRANDS);
-    setUseCaseTags(INITIAL_USE_CASE_TAGS);
-    setOffers(createInitialOffers(realNowMs));
-    setHeroSlides(INITIAL_HERO_SLIDES);
-    setPromoBanners(INITIAL_PROMO_BANNERS);
-    setCustomerRequests(INITIAL_CUSTOMER_REQUESTS);
-    setServices(INITIAL_SERVICES);
-  }, [realNowMs]);
-
-  const value = useMemo<StoreContextValue>(
-    () => ({
-      lang,
-      themeId,
-      fontId,
-      settings,
-      products,
-      categories,
-      brands,
-      useCaseTags,
-      offers,
-      heroSlides,
-      promoBanners,
-      customerRequests,
-      services,
-      selectedServiceId,
-      filters,
-      selectedProductId,
-      requestModalProduct,
-      effectiveNowMs,
-      activeOffersCount,
-      pendingRequestsCount,
-      simulateExpiredOffers,
-      setSelectedServiceId,
-      setFilters,
-      updateFilters,
-      resetFilters,
-      setSelectedProductId,
-      setRequestModalProduct,
-      setSimulateExpiredOffers,
-      handleToggleLanguage,
-      handleNavigate,
-      handleSearchSubmit,
-      handleSelectProduct,
-      handleSubmitCustomerRequest,
-      handleSaveProduct,
-      handleDeleteProduct,
-      handleToggleBestSeller,
-      handleSaveCategory,
-      handleDeleteCategory,
-      handleSaveBrand,
-      handleDeleteBrand,
-      handleSaveUseCaseTag,
-      handleDeleteUseCaseTag,
-      handleSaveOffer,
-      handleDeleteOffer,
-      handleSaveHeroSlide,
-      handleReorderHeroSlides,
-      handleDeleteHeroSlide,
-      handleSavePromoBanner,
-      handleReorderPromoBanners,
-      handleSaveService,
-      handleDeleteService,
-      handleUpdateRequestStatus,
-      handleDeleteCustomerRequest,
-      handleResetDemoData,
-      setSettings,
-    }),
-    [
-      lang,
-      themeId,
-      fontId,
-      settings,
-      products,
-      categories,
-      brands,
-      useCaseTags,
-      offers,
-      heroSlides,
-      promoBanners,
-      customerRequests,
-      services,
-      selectedServiceId,
-      filters,
-      selectedProductId,
-      requestModalProduct,
-      effectiveNowMs,
-      activeOffersCount,
-      pendingRequestsCount,
-      simulateExpiredOffers,
-      updateFilters,
-      resetFilters,
-      handleToggleLanguage,
-      handleNavigate,
-      handleSearchSubmit,
-      handleSelectProduct,
-      handleSubmitCustomerRequest,
-      handleSaveProduct,
-      handleDeleteProduct,
-      handleToggleBestSeller,
-      handleSaveCategory,
-      handleDeleteCategory,
-      handleSaveBrand,
-      handleDeleteBrand,
-      handleSaveUseCaseTag,
-      handleDeleteUseCaseTag,
-      handleSaveOffer,
-      handleDeleteOffer,
-      handleSaveHeroSlide,
-      handleReorderHeroSlides,
-      handleDeleteHeroSlide,
-      handleSavePromoBanner,
-      handleReorderPromoBanners,
-      handleSaveService,
-      handleDeleteService,
-      handleUpdateRequestStatus,
-      handleDeleteCustomerRequest,
-      handleResetDemoData,
-    ]
-  );
-
-  return (
-    <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
-  );
-};
-
-export function useStore(): StoreContextValue {
-  const ctx = useContext(StoreContext);
-  if (!ctx) {
-    throw new Error('useStore must be used within a StoreProvider');
-  }
-  return ctx;
+    if (view === 'shop' || view === 'category') {
+      const cat = category ?? 'ALL';
+      const child = view === 'category' ? sub ?? 'ALL' : 'ALL';
+      const next = { ...DEFAULT_FILTERS, categoryId: cat, subcategoryId: child,
+        useCaseId: view === 'category' ? useCase ?? 'ALL' : 'ALL',
+        onlyBestSellers: view === 'shop' && sub === 'BEST_SELLERS',
+        onlyNewArrivals: view === 'shop' && sub === 'NEW_ARRIVALS' };
+      const path = cat === 'ALL' ? '/catalog' : child === 'ALL'
+        ? '/category/' + encodeURIComponent(cat)
+        : '/category/' + encodeURIComponent(cat) + '/' + encodeURIComponent(child);
+      setFilters(next);
+      setCatalogPageState(1);
+      return router.push(catalogHistoryUrl(next, 1, path));
+    }
+    router.push(view === 'offers' ? '/offers' : '/contact');
+  }, [router]);
+  const handleSearchSubmit = useCallback((query: string) => {
+    const next = { ...filters, searchQuery: query };
+    updateFilters({ searchQuery: query });
+    if (pathname.startsWith('/category/') || (query.trim() && pathname !== '/catalog')) {
+      router.push(catalogHistoryUrl(next, 1));
+    }
+  }, [filters, pathname, router, updateFilters]);
+  const handleSelectProduct = useCallback((id: string) => { const product = [...catalogProducts, ...initialData.products].find((item) => item.id === id); setSelectedProductId(id); router.push('/products/' + encodeURIComponent(product?.slug ?? id)); }, [catalogProducts, initialData.products, router]);
+  const openRequestForProduct = useCallback((product: Product, variantId?: string | null) => {
+    const variant = selectedVariant(product, variantId);
+    if (isVariantFamily(product) && (!variant || !isRequestableVariant(variant))) {
+      router.push(productDetailPath(product));
+      return;
+    }
+    setRequestModalVariantId(isVariantFamily(product) ? variantId ?? null : null);
+    setRequestModalProductState(product);
+  }, [router]);
+  const setRequestModalProduct = useCallback((product: Product | null) => {
+    if (product) openRequestForProduct(product);
+    else { setRequestModalProductState(null); setRequestModalVariantId(null); }
+  }, [openRequestForProduct]);
+  const refreshRequestProduct = useCallback(async (requireVariantSelection = false) => {
+    if (!requestModalProduct) return false;
+    try {
+      const fresh = await getPublicProduct(requestModalProduct.slug ?? requestModalProduct.id);
+      if (fresh.id !== requestModalProduct.id || ((requireVariantSelection || isVariantFamily(requestModalProduct)) && fresh.variantSelection?.enabled !== true)) return false;
+      setRequestModalProductState(fresh);
+      setRequestModalVariantId(null);
+      if (pathname.startsWith('/products/')) router.refresh();
+      return true;
+    } catch { return false; }
+  }, [requestModalProduct, pathname, router]);
+  const handleSubmitCustomerRequest = useCallback((payload: CustomerInterestPayload) => submitCustomerInterest(payload), []);
+  const value = useMemo<Value>(() => ({ storefrontDataStatus: initialData.status, lang, themeId: DEFAULT_THEME_ID, fontId: DEFAULT_ARABIC_FONT_ID, settings, products: initialData.products, catalogProducts, catalogPagination, catalogAttributeFilters, attributeLabelCache, catalogIsLoading, catalogError, retryCatalog, categories: initialData.categories, brands: initialData.brands, useCaseTags: initialData.useCaseTags, offers: initialData.offers, heroSlides: initialData.heroSlides, promoBanners: initialData.promoBanners, services: initialData.services, selectedServiceId, filters, selectedProductId, requestModalProduct, requestModalVariantId, effectiveNowMs, activeOffersCount: initialData.offers.filter((offer) => isOfferActive(offer, effectiveNowMs)).length, pendingRequestsCount: 0, setSelectedServiceId, setFilters, updateFilters, restoreCatalogUrl, resetFilters, setCatalogPage, setSelectedProductId, setRequestModalProduct, setRequestModalVariantId, openRequestForProduct, refreshRequestProduct, handleToggleLanguage: () => setLang(v => v === 'ar' ? 'en' : 'ar'), handleNavigate, handleSearchSubmit, handleSelectProduct, handleSubmitCustomerRequest }), [attributeLabelCache, catalogAttributeFilters, catalogError, catalogIsLoading, catalogPagination, catalogProducts, effectiveNowMs, filters, handleNavigate, handleSearchSubmit, handleSelectProduct, handleSubmitCustomerRequest, initialData, lang, requestModalProduct, requestModalVariantId, retryCatalog, resetFilters, selectedProductId, selectedServiceId, setCatalogPage, settings, updateFilters, openRequestForProduct, refreshRequestProduct, setRequestModalProduct, restoreCatalogUrl]);
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
+export function useStore() { const value = useContext(Context); if (!value) throw new Error('useStore must be used within StoreProvider.'); return value; }
