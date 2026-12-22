@@ -309,9 +309,10 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="space-y-6 pb-6">
       {/* SECTION 1: Hero & Supporting Merchandising (5-Slide Autoplay & Hover-Pause Carousel) */}
-      <section className="max-w-[1600px] mx-auto px-4 lg:px-6 pt-4">
+      {(heroSlides.length > 0 || sideBanners.length > 0 || themeId === 'retail') && <section className="max-w-[1600px] mx-auto px-4 lg:px-6 pt-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Primary Hero Showcase (8 Cols in Hybrid/Contrast, 7 Cols in Retail) */}
+          {heroSlides.length > 0 && (
           <div
             data-testid="hero-carousel"
             data-active-slide={activeSlide}
@@ -514,11 +515,12 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
           </div>
+          )}
 
           {/* Right Supporting Merchandising Column (Adapts to Theme) */}
           {themeId === 'retail' ? (
             /* Theme 3 (Retail Focus): 2x2 Quick Commercial Category & Deal Matrix (5 Columns) */
-            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={`${heroSlides.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} grid grid-cols-1 sm:grid-cols-2 gap-3`}>
               <button
                 type="button"
                 onClick={() => onNavigate('category', 'laptops', 'new-laptops')}
@@ -617,7 +619,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           ) : (
             /* Theme 1 (Original Hybrid) & Theme 2 (Pixel Contrast): Two Stacked Side Promotional Banners (4 Columns) */
-            <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+            <div className={`${heroSlides.length > 0 ? 'lg:col-span-4 lg:grid-cols-1' : 'lg:col-span-12'} grid grid-cols-1 sm:grid-cols-2 gap-4`}>
               {sideBanners.map((banner, idx) => {
                 const isFirstStyle =
                   banner.themeVariant === 'dark' || idx === 0;
@@ -702,7 +704,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* SECTION 2: Category Discovery (Asymmetric Bento in Pixel Contrast, 8-Col Commercial Rail in Hybrid/Retail) */}
       <section className="max-w-[1600px] mx-auto px-4 lg:px-6">

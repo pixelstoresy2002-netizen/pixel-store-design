@@ -7,6 +7,9 @@ import {
   filtersFromCatalogSearchParams,
   pageFromCatalogSearchParams,
   catalogHistoryUrl,
+  readCatalogPagination,
+  lastCatalogPage,
+  priceInputUsd,
 } from './catalog-contract.ts';
 
 const definition = '550e8400-e29b-41d4-a716-446655440011';
@@ -69,6 +72,28 @@ test('unselected maximum is unbounded, while an explicit maximum round-trips', (
   assert.equal(params.get('minPriceUsd'), '500');
   assert.equal(params.get('maxPriceUsd'), '5000');
   assert.equal(filtersFromCatalogSearchParams(params, defaults).maxPriceUsd, 5000);
+});
+
+test('blank and malformed saved prices follow backend parsing rules', () => {
+  for (const value of ['', '1.234', '-1', 'Infinity', '999999999999999999']) {
+    const filters = filtersFromCatalogSearchParams(new URLSearchParams(`minPriceUsd=${value}&maxPriceUsd=${value}`), defaults);
+    assert.equal(filters.minPriceUsd, 0, value);
+    assert.equal(filters.maxPriceUsd, null, value);
+  }
+  assert.equal(filtersFromCatalogSearchParams(new URLSearchParams('maxPriceUsd=0'), defaults).maxPriceUsd, 0);
+  assert.equal(filtersFromCatalogSearchParams(new URLSearchParams('minPriceUsd=1.25'), defaults).minPriceUsd, 1.25);
+  assert.equal(priceInputUsd('1.234'), 1.23);
+  assert.equal(priceInputUsd('-3'), 0);
+  assert.equal(priceInputUsd(''), null);
+});
+
+test('malformed pagination cannot replace a valid catalog state', () => {
+  assert.deepEqual(readCatalogPagination({ page: 2, limit: 20, total: 75, totalPages: 4 }), { page: 2, limit: 20, total: 75, totalPages: 4 });
+  assert.equal(readCatalogPagination({ page: '2', limit: 20, total: 75, totalPages: 4 }), null);
+  assert.equal(readCatalogPagination({ page: 1, limit: 20, total: -1, totalPages: 0 }), null);
+  assert.equal(readCatalogPagination(undefined), null);
+  assert.equal(lastCatalogPage({ page: 8, limit: 20, total: 0, totalPages: 0 }), 1);
+  assert.equal(lastCatalogPage({ page: 8, limit: 20, total: 41, totalPages: 3 }), 3);
 });
 
 test('combined search and filters use only supported backend query keys', () => {

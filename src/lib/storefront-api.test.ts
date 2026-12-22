@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { apiUrl, mapApiContent } from './storefront-api.ts';
+import { apiUrl, mapApiContent, mapApiProduct } from './storefront-api.ts';
+import type { Product } from '../types/store.ts';
 
 test('public API content maps to the storefront presentation contract without mock data', () => {
   const mapped = mapApiContent({
@@ -51,4 +52,25 @@ test('public API content maps to the storefront presentation contract without mo
 
 test('public API URLs use the configured standalone API base', () => {
   assert.equal(apiUrl('/api/catalog?page=1'), 'https://api.pixelstoreonline.com/api/catalog?page=1');
+});
+
+test('missing English content falls back to Arabic without inventing translations', () => {
+  const product: Product = {
+    id: 'p', sku: 'SKU', name: { ar: 'حاسوب', en: '   ' },
+    description: { ar: 'وصف', en: '' }, categoryId: 'computers', brandId: 'brand',
+    useCaseIds: [], priceUsd: 100, condition: 'NEW', availability: 'IN_STOCK',
+    primaryImage: '', secondaryImage: '', isBestSeller: false, isNewArrival: false,
+    isFeatured: false, specs: [], createdAt: '2026-01-01',
+  };
+  const mapped = mapApiProduct(product);
+  assert.equal(mapped.name.en, 'حاسوب');
+  assert.equal(mapped.description.en, 'وصف');
+
+  const content = mapApiContent({ catalog: { categories: [{
+    id: 'c', slug: 'computers', name: { ar: 'حواسيب', en: ' ' },
+    description: { ar: 'وصف القسم', en: '' }, imageUrl: null, sortOrder: 0,
+    parent: null, useCaseTags: [],
+  }] } });
+  assert.equal(content.categories[0]?.name.en, 'حواسيب');
+  assert.equal(content.categories[0]?.description.en, 'وصف القسم');
 });

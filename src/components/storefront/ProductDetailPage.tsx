@@ -391,7 +391,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
 
           {/* Product Title */}
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#111318] leading-snug">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#111318] leading-snug break-words">
             {product.name[lang]}
           </h1>
 
@@ -591,10 +591,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     key={sp.key}
                     className="px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs bg-white"
                   >
-                    <span className="font-medium text-slate-500">
+                    <span className="min-w-0 break-words font-medium text-slate-500">
                       {sp.label}
                     </span>
-                    <span className="font-bold text-[#111318] text-end">
+                    <span className="min-w-0 break-words font-bold text-[#111318] text-end">
                       {sp.value}
                     </span>
                   </div>

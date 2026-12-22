@@ -11,6 +11,20 @@ export interface CatalogPagination {
   totalPages: number;
 }
 
+export function readCatalogPagination(value: unknown): CatalogPagination | null {
+  if (!value || typeof value !== 'object') return null;
+  const pagination = value as Partial<CatalogPagination>;
+  if (!Number.isSafeInteger(pagination.page) || (pagination.page ?? 0) < 1 ||
+      !Number.isSafeInteger(pagination.limit) || (pagination.limit ?? 0) < 1 ||
+      !Number.isSafeInteger(pagination.total) || (pagination.total ?? -1) < 0 ||
+      !Number.isSafeInteger(pagination.totalPages) || (pagination.totalPages ?? -1) < 0) return null;
+  return pagination as CatalogPagination;
+}
+
+export function lastCatalogPage(pagination: CatalogPagination): number {
+  return Math.max(1, pagination.totalPages);
+}
+
 function appendMany(params: URLSearchParams, name: string, values: string[]) {
   for (const value of values) {
     if (value) params.append(name, value);
@@ -55,14 +69,25 @@ function list(params: URLSearchParams, name: string) {
   return params.getAll(name).filter(Boolean);
 }
 
+function priceFromParams(params: URLSearchParams, name: string, fallback: number | null) {
+  const value = params.get(name);
+  if (!value || !/^\d+(?:\.\d{1,2})?$/u.test(value)) return fallback;
+  const cents = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(cents) ? cents / 100 : fallback;
+}
+
+export function priceInputUsd(value: string): number | null {
+  if (!value.trim()) return null;
+  const cents = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(cents) ? Math.max(0, cents) / 100 : null;
+}
+
 /** Converts a readable catalog URL back to the approved client filter model. */
 export function filtersFromCatalogSearchParams(
   params: URLSearchParams,
   defaults: FilterState,
 ): FilterState {
   const sort = params.get('sort');
-  const parsedMin = Number(params.get('minPriceUsd'));
-  const parsedMax = Number(params.get('maxPriceUsd'));
   return {
     ...defaults,
     searchQuery: params.get('q') ?? '',
@@ -78,8 +103,8 @@ export function filtersFromCatalogSearchParams(
       (value): value is FilterState['availabilities'][number] =>
         value === 'IN_STOCK' || value === 'OUT_OF_STOCK' || value === 'ON_REQUEST',
     ),
-    minPriceUsd: Number.isFinite(parsedMin) && parsedMin >= 0 ? parsedMin : defaults.minPriceUsd,
-    maxPriceUsd: params.has('maxPriceUsd') && Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : defaults.maxPriceUsd,
+    minPriceUsd: priceFromParams(params, 'minPriceUsd', defaults.minPriceUsd) ?? defaults.minPriceUsd,
+    maxPriceUsd: priceFromParams(params, 'maxPriceUsd', defaults.maxPriceUsd),
     onlyBestSellers: params.get('bestSeller') === '1',
     onlyNewArrivals: params.get('newArrival') === '1',
     onlyOffers: params.get('onlyOffers') === '1',

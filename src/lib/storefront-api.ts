@@ -1,7 +1,7 @@
 import type {
   Brand, CatalogAttributeFilter, Category, HeroSlide, Offer, Product, PromoBanner, StoreService, StoreSettings, UseCaseTag,
 } from '@/types/store';
-import { customerInterestBody, type CustomerInterestPayload } from './variant-selection.ts';
+import { customerInterestBody, isVariantFamily, type CustomerInterestPayload } from './variant-selection.ts';
 import { readAttributeFilters } from './catalog-attributes.ts';
 
 export const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.pixelstoreonline.com').replace(/\/$/, '');
@@ -54,7 +54,12 @@ function destination(url: string | null) {
   return category ? { targetView: 'category' as const, targetCategory: category[1], ...(category[2] ? { targetSubcategory: category[2] } : {}) } : { targetView: 'home' as const };
 }
 
-function asBilingual(value: unknown): Bilingual { const source = value as Partial<Bilingual> | null; return { ar: source?.ar ?? '', en: source?.en ?? '' }; }
+function asBilingual(value: unknown): Bilingual {
+  const source = value as Partial<Bilingual> | null;
+  const ar = source?.ar?.trim() ?? '';
+  const en = source?.en?.trim() ?? '';
+  return { ar: ar || en, en: en || ar };
+}
 function object(value: unknown): Record<string, unknown> | null { return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null; }
 function workflow(value: unknown) { return Array.isArray(value) ? value.flatMap((entry) => { const item = object(entry); const title = item ? asBilingual({ ar: item.titleAr, en: item.titleEn }) : null; return title?.ar || title?.en ? [title] : []; }) : []; }
 function highlights(value: unknown) { return Array.isArray(value) ? value.flatMap((entry) => { const item = object(entry); if (!item) return []; const title = asBilingual({ ar: item.titleAr, en: item.titleEn }); return title.ar || title.en ? [{ title, description: asBilingual({ ar: item.descriptionAr, en: item.descriptionEn }) }] : []; }) : []; }
@@ -62,12 +67,12 @@ function highlights(value: unknown) { return Array.isArray(value) ? value.flatMa
 export function mapApiProduct(product: ApiProduct): Product {
   return {
     ...product,
-    name: { ar: product.name.ar, en: product.name.en || product.name.ar },
-    description: { ar: product.description.ar, en: product.description.en || product.description.ar },
+    name: asBilingual(product.name),
+    description: asBilingual(product.description),
     attributes: Array.isArray(product.attributes) ? product.attributes.map((attribute) => ({
       ...attribute,
-      name: { ar: attribute.name?.ar ?? '', en: attribute.name?.en?.trim() || attribute.name?.ar || '' },
-      value: { ar: attribute.value?.ar ?? '', en: attribute.value?.en?.trim() || attribute.value?.ar || '' },
+      name: asBilingual(attribute.name),
+      value: asBilingual(attribute.value),
     })) : undefined,
   };
 }
@@ -118,7 +123,12 @@ export async function submitCustomerInterest(payload: CustomerInterestPayload): 
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body),
     });
     const result = await response.json() as { data?: { status?: string; priceUsdCents?: number; variantId?: string }; error?: { code?: string } };
-    if (response.status === 201 && result.data?.status === 'success') {
+    const confirmedFamily = !isVariantFamily(payload.product) || (
+      result.data?.variantId === body.variantId &&
+      Number.isSafeInteger(result.data?.priceUsdCents) &&
+      (result.data?.priceUsdCents ?? -1) >= 0
+    );
+    if (response.status === 201 && result.data?.status === 'success' && confirmedFamily) {
       return {
         status: 'success',
         ...(Number.isSafeInteger(result.data.priceUsdCents) && (result.data.priceUsdCents ?? -1) >= 0 ? { priceUsdCents: result.data.priceUsdCents } : {}),

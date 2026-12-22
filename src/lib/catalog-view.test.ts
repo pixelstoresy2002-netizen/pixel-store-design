@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { FilterState, Offer, Product } from '../types/store.ts';
-import { catalogResultCount, catalogTotalPages, catalogVisibleProducts } from './catalog-view.ts';
+import { catalogPageWindow, catalogResultCount, catalogTotalPages, catalogVisibleProducts, resetLocalPageAfterFilterChange } from './catalog-view.ts';
 import { resolveProductPricing } from '../utils/storeLogic.ts';
 
 const now = new Date('2026-10-27T12:00:00Z').getTime();
@@ -40,4 +40,19 @@ test('representative family values and simple offers remain separate', () => {
   const simple = { ...base, variants: undefined };
   assert.equal(resolveProductPricing(simple, [offer], 1, now).effectiveUsd, 100);
   assert.deepEqual(catalogVisibleProducts([base], true, [], 1, { ...filters, maxPriceUsd: null }, now), [base]);
+});
+
+test('filter changes reset only local pagination; the remote provider owns its page and URL', () => {
+  const pages: number[] = [];
+  resetLocalPageAfterFilterChange(true, (page) => pages.push(page));
+  assert.equal(pages.length, 0);
+  resetLocalPageAfterFilterChange(false, (page) => pages.push(page));
+  assert.deepEqual(pages, [1]);
+});
+
+test('large catalog pagination keeps the current page reachable with bounded controls', () => {
+  assert.deepEqual(catalogPageWindow(1, 3), [1, 2, 3]);
+  assert.deepEqual(catalogPageWindow(500, 1000), [1, 499, 500, 501, 1000]);
+  assert.deepEqual(catalogPageWindow(1000, 1000), [1, 998, 999, 1000]);
+  assert.deepEqual(catalogPageWindow(9, 0), []);
 });

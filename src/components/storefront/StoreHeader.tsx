@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Cpu,
   Flame,
@@ -67,6 +67,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
 }) => {
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
 
   // Keep header search input synchronized when searchQuery is cleared or updated externally
   useEffect(() => {
@@ -113,9 +114,12 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
           <button
             type="button"
             data-testid="mobile-menu-trigger"
+            ref={mobileMenuTriggerRef}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
             aria-label={lang === 'ar' ? 'القائمة الرئيسية' : 'Toggle Menu'}
-            className={`lg:hidden p-1.5 sm:p-2 rounded-md ${
+            className={`lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-[#8E4DEB] ${
               isContrastHeader
                 ? 'text-white hover:bg-white/10'
                 : 'text-[#111318] hover:bg-slate-100'
@@ -443,6 +447,13 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
       {mobileMenuOpen && (
         <div
           data-testid="mobile-nav-drawer"
+          id="mobile-nav-drawer"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setMobileMenuOpen(false);
+              mobileMenuTriggerRef.current?.focus();
+            }
+          }}
           className={`lg:hidden border-t px-4 py-3.5 space-y-3.5 ${
             isContrastHeader
               ? 'border-white/10 bg-[#171923] text-white'

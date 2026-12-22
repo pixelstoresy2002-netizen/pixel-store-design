@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Briefcase,
   Check,
@@ -32,11 +32,13 @@ import {
   UseCaseTag,
 } from '../../types/store';
 import { formatUsd, resolveProductPricing } from '../../utils/storeLogic';
-import { catalogResultCount, catalogTotalPages, catalogVisibleProducts } from '../../lib/catalog-view';
+import { catalogPageWindow, catalogResultCount, catalogTotalPages, catalogVisibleProducts, resetLocalPageAfterFilterChange } from '../../lib/catalog-view';
 import { attributeGroupsForDisplay, attributeKey, attributeText, removeAttributeSelection, toggleAttributeSelection } from '../../lib/catalog-attributes';
 import { ProductVisual } from '../visuals/ProductVisual';
 import { ProductCard } from './ProductCard';
 import { StorefrontView } from './StoreHeader';
+import { priceInputUsd } from '../../lib/catalog-contract';
+import { getDialogTabTargetIndex, shouldCloseDialogForKey } from '../../lib/dialog-focus';
 
 interface CatalogPageProps {
   mode: 'shop' | 'category';
@@ -96,7 +98,36 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onCatalogPageChange,
 }) => {
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const mobileFilterTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileFilterDrawerRef = useRef<HTMLDivElement>(null);
   const [localCurrentPage, setLocalCurrentPage] = useState(1);
+  useEffect(() => {
+    if (!mobileFilterOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const trigger = mobileFilterTriggerRef.current;
+    document.body.style.overflow = 'hidden';
+    mobileFilterDrawerRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [mobileFilterOpen]);
+  const handleFilterDrawerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (shouldCloseDialogForKey(event.key)) {
+      event.preventDefault();
+      setMobileFilterOpen(false);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(mobileFilterDrawerRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) ?? []);
+    const targetIndex = getDialogTabTargetIndex(focusable.length, focusable.indexOf(document.activeElement as HTMLElement), event.shiftKey);
+    if (targetIndex !== null) {
+      event.preventDefault();
+      focusable[targetIndex]?.focus();
+    }
+  };
   const itemsPerPage = 20;
   const currentPage = remoteCatalog ? (catalogPagination?.page ?? 1) : localCurrentPage;
   const setCurrentPage = (next: React.SetStateAction<number>) => {
@@ -104,6 +135,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     if (remoteCatalog) onCatalogPageChange?.(nextPage);
     else setLocalCurrentPage(nextPage);
   };
+  const resetLocalPage = () => resetLocalPageAfterFilterChange(remoteCatalog, setLocalCurrentPage);
 
   const activeCategories = categories.filter((c) => c.isActive !== false);
   const topCategories = activeCategories.filter((c) => !c.parentId);
@@ -160,6 +192,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     ? filteredProducts
     : filteredProducts.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
   const hasSearchQuery = Boolean(filters.searchQuery.trim());
+  const catalogErrorText = catalogError
+    ? lang === 'ar' ? 'تعذر تحديث المنتجات حالياً. يرجى المحاولة مرة أخرى.' : 'Products could not be refreshed right now. Please try again.'
+    : null;
   const hasCategoryScope =
     filters.categoryId !== 'ALL' || filters.subcategoryId !== 'ALL';
   const emptyTitle = hasSearchQuery
@@ -199,7 +234,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       ? filters.brandIds.filter((id) => id !== brandId)
       : [...filters.brandIds, brandId];
     onUpdateFilters({ brandIds: next });
-    setCurrentPage(1);
+    resetLocalPage();
   };
 
   const toggleCondition = (cond: ProductCondition) => {
@@ -208,7 +243,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       ? filters.conditions.filter((c) => c !== cond)
       : [...filters.conditions, cond];
     onUpdateFilters({ conditions: next });
-    setCurrentPage(1);
+    resetLocalPage();
   };
 
   const toggleAvailability = (avail: AvailabilityStatus) => {
@@ -217,12 +252,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       ? filters.availabilities.filter((a) => a !== avail)
       : [...filters.availabilities, avail];
     onUpdateFilters({ availabilities: next });
-    setCurrentPage(1);
+    resetLocalPage();
   };
 
   const toggleAttribute = (definitionId: string, valueId: string) => {
     onUpdateFilters({ attributeSelections: toggleAttributeSelection(filters.attributeSelections, { definitionId, valueId }) });
-    setCurrentPage(1);
+    resetLocalPage();
   };
 
   const getUseCaseIcon = (ucId: string) => {
@@ -259,7 +294,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             data-testid="sidebar-reset-filters"
             onClick={() => {
               onResetFilters();
-              setCurrentPage(1);
+              resetLocalPage();
             }}
             className="inline-flex items-center gap-1 text-xs font-bold text-[#8E4DEB] hover:text-[#111318] transition-colors"
           >
@@ -283,7 +318,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 subcategoryId: 'ALL',
                 useCaseId: 'ALL',
               });
-              setCurrentPage(1);
+              resetLocalPage();
             }}
             className={`w-full text-start px-2.5 py-1.5 rounded text-xs font-semibold transition-colors flex items-center justify-between ${
               filters.categoryId === 'ALL'
@@ -311,7 +346,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     subcategoryId: 'ALL',
                     useCaseId: 'ALL',
                   });
-                  setCurrentPage(1);
+                  resetLocalPage();
                 }}
                 className={`w-full text-start px-2.5 py-1.5 rounded text-xs font-semibold transition-colors flex items-center justify-between ${
                   active
@@ -345,7 +380,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 type="button"
                 onClick={() => {
                   onUpdateFilters({ subcategoryId: 'ALL' });
-                  setCurrentPage(1);
+                  resetLocalPage();
                 }}
                 className="text-[11px] font-bold text-[#D66C9D] hover:underline"
               >
@@ -361,7 +396,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               aria-pressed={filters.subcategoryId === 'ALL'}
               onClick={() => {
                 onUpdateFilters({ subcategoryId: 'ALL' });
-                setCurrentPage(1);
+                resetLocalPage();
               }}
               className={`w-full text-start px-2.5 py-1.5 rounded text-xs font-semibold transition-colors flex items-center justify-between ${
                 filters.subcategoryId === 'ALL'
@@ -388,7 +423,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                       categoryId: sub.parentId || filters.categoryId,
                       subcategoryId: isSelected ? 'ALL' : sub.id,
                     });
-                    setCurrentPage(1);
+                    resetLocalPage();
                   }}
                   className={`w-full text-start px-2.5 py-1.5 rounded text-xs font-semibold transition-colors flex items-center justify-between ${
                     isSelected
@@ -425,7 +460,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 type="button"
                 onClick={() => {
                   onUpdateFilters({ useCaseId: 'ALL' });
-                  setCurrentPage(1);
+                  resetLocalPage();
                 }}
                 className="text-[11px] font-bold text-[#D66C9D] hover:underline"
               >
@@ -446,7 +481,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     onUpdateFilters({
                       useCaseId: isSelected ? 'ALL' : uc.id,
                     });
-                    setCurrentPage(1);
+                    resetLocalPage();
                   }}
                   className={`w-full px-2.5 py-2 rounded-lg border text-start transition-all flex items-center justify-between gap-2 text-xs font-bold ${
                     isSelected
@@ -526,10 +561,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               id="min-price-input"
               type="number"
               min={0}
+              step="0.01"
               value={filters.minPriceUsd}
               onChange={(e) => {
-                onUpdateFilters({ minPriceUsd: Number(e.target.value) || 0 });
-                setCurrentPage(1);
+                onUpdateFilters({ minPriceUsd: priceInputUsd(e.target.value) ?? 0 });
+                resetLocalPage();
               }}
               className="w-full px-2.5 py-1.5 rounded border border-slate-200 font-mono-num text-xs text-[#111318]"
             />
@@ -545,13 +581,14 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               id="max-price-input"
               type="number"
               min={0}
+              step="0.01"
               value={filters.maxPriceUsd ?? ''}
               placeholder={lang === 'ar' ? 'بدون حد' : 'No limit'}
               onChange={(e) => {
                 onUpdateFilters({
-                  maxPriceUsd: e.target.value === '' ? null : Number(e.target.value),
+                  maxPriceUsd: priceInputUsd(e.target.value),
                 });
-                setCurrentPage(1);
+                resetLocalPage();
               }}
               className="w-full px-2.5 py-1.5 rounded border border-slate-200 font-mono-num text-xs text-[#111318]"
             />
@@ -571,7 +608,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   minPriceUsd: preset.min,
                   maxPriceUsd: preset.max,
                 });
-                setCurrentPage(1);
+                resetLocalPage();
               }}
               className="px-2 py-1 rounded bg-[#F4F3F7] hover:bg-[#8E4DEB]/15 text-[11px] font-mono-num font-semibold text-slate-700 transition-colors"
               dir="ltr"
@@ -816,6 +853,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           </div>
 
           {/* Compact Latest Products Sidebar Panel */}
+          {latestSidebarProducts.length > 0 && (
           <div
             className={`bg-white p-4 ${
               themeId === 'contrast'
@@ -868,6 +906,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               })}
             </div>
           </div>
+          )}
         </aside>
 
         {/* Right Product Catalog Area (9 Columns on Desktop) */}
@@ -908,7 +947,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         data-testid="quick-subcat-reset"
                         onClick={() => {
                           onUpdateFilters({ subcategoryId: 'ALL' });
-                          setCurrentPage(1);
+                          resetLocalPage();
                         }}
                         className="text-[11px] font-bold text-[#8E4DEB] hover:text-[#111318] transition-colors cursor-pointer"
                       >
@@ -931,7 +970,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                       aria-pressed={filters.subcategoryId === 'ALL'}
                       onClick={() => {
                         onUpdateFilters({ subcategoryId: 'ALL' });
-                        setCurrentPage(1);
+                        resetLocalPage();
                       }}
                       className={`snap-start flex-1 min-w-[108px] sm:min-w-[116px] h-11 px-2 py-1 border text-start transition-all flex items-center justify-between gap-1.5 cursor-pointer shrink-0 ${
                         themeId === 'contrast' ? 'rounded-none' : 'rounded-lg'
@@ -994,7 +1033,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                               categoryId: sub.parentId || filters.categoryId,
                               subcategoryId: isSelected ? 'ALL' : sub.id,
                             });
-                            setCurrentPage(1);
+                            resetLocalPage();
                           }}
                           className={`snap-start flex-1 min-w-[120px] sm:min-w-[126px] h-11 px-2 py-1 border text-start transition-all flex items-center justify-between gap-1.5 cursor-pointer group shrink-0 ${
                             themeId === 'contrast' ? 'rounded-none' : 'rounded-lg'
@@ -1053,7 +1092,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     aria-pressed={filters.useCaseId === 'ALL'}
                     onClick={() => {
                       onUpdateFilters({ useCaseId: 'ALL' });
-                      setCurrentPage(1);
+                      resetLocalPage();
                     }}
                     className={`h-7 px-2.5 text-[11px] font-bold transition-colors flex items-center gap-1 shrink-0 cursor-pointer ${
                       themeId === 'contrast' ? 'rounded-none' : 'rounded-md'
@@ -1077,7 +1116,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                           onUpdateFilters({
                             useCaseId: active ? 'ALL' : uc.id,
                           });
-                          setCurrentPage(1);
+                          resetLocalPage();
                         }}
                         className={`h-7 px-2.5 text-[11px] font-bold transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
                           themeId === 'contrast' ? 'rounded-none' : 'rounded-md'
@@ -1113,8 +1152,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               <button
                 type="button"
                 data-testid="mobile-filter-trigger"
+                ref={mobileFilterTriggerRef}
+                aria-expanded={mobileFilterOpen}
+                aria-controls="mobile-filter-drawer"
                 onClick={() => setMobileFilterOpen(true)}
-                className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111318] text-white text-xs font-bold shrink-0"
+                className="lg:hidden min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111318] text-white text-xs font-bold shrink-0 focus-visible:outline-2 focus-visible:outline-[#8E4DEB]"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>{lang === 'ar' ? 'تصفية النتائج' : 'Filters'}</span>
@@ -1128,7 +1170,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   value={filters.searchQuery}
                   onChange={(e) => {
                     onUpdateFilters({ searchQuery: e.target.value });
-                    setCurrentPage(1);
+                    resetLocalPage();
                   }}
                   placeholder={
                     lang === 'ar'
@@ -1305,7 +1347,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           {/* Dense Product Grid or Empty Search State */}
           {catalogError && paginatedProducts.length > 0 && (
             <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-              <span>{catalogError}</span>
+              <span>{catalogErrorText}</span>
               {onRetryCatalog && (
                 <button
                   type="button"
@@ -1339,7 +1381,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     : emptyTitle}
                 </h2>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  {catalogError ?? emptyDescription}
+                  {catalogErrorText ?? emptyDescription}
                 </p>
               </div>
               <button
@@ -1384,35 +1426,39 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="pt-3 flex items-center justify-between bg-white rounded-xl border border-slate-200/90 px-4 py-2.5">
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-slate-200/90 px-4 py-2.5">
               <span className="text-xs text-slate-500">
                 {lang === 'ar'
                   ? `صفحة ${safePage} من ${totalPages}`
                   : `Page ${safePage} of ${totalPages}`}
               </span>
-              <div className="flex items-center gap-1.5" dir="ltr">
+              <div className="flex flex-wrap items-center justify-end gap-1.5" dir="ltr">
                 <button
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="p-1.5 rounded border border-slate-200 disabled:opacity-40 hover:border-[#8E4DEB]"
-                  aria-label="Previous Page"
+                  aria-label={lang === 'ar' ? 'الصفحة السابقة' : 'Previous page'}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                {Array.from({ length: totalPages }).map((_, i) => (
+                {catalogPageWindow(safePage, totalPages).map((page, index, pages) => (
+                  <React.Fragment key={page}>
+                  {index > 0 && page - pages[index - 1] > 1 && <span aria-hidden="true">…</span>}
                   <button
-                    key={i}
                     type="button"
-                    onClick={() => setCurrentPage(i + 1)}
+                    onClick={() => setCurrentPage(page)}
+                    aria-current={safePage === page ? 'page' : undefined}
+                    aria-label={lang === 'ar' ? `الصفحة ${page}` : `Page ${page}`}
                     className={`w-8 h-8 rounded text-xs font-mono-num font-bold ${
-                      safePage === i + 1
+                      safePage === page
                         ? 'bg-[#8E4DEB] text-white'
                         : 'bg-[#F4F3F7] text-[#111318] hover:bg-slate-200'
                     }`}
                   >
-                    {i + 1}
+                    {page}
                   </button>
+                  </React.Fragment>
                 ))}
                 <button
                   type="button"
@@ -1421,7 +1467,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     setCurrentPage((p) => Math.min(totalPages, p + 1))
                   }
                   className="p-1.5 rounded border border-slate-200 disabled:opacity-40 hover:border-[#8E4DEB]"
-                  aria-label="Next Page"
+                  aria-label={lang === 'ar' ? 'الصفحة التالية' : 'Next page'}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1438,11 +1484,14 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="mobile-filter-drawer-title"
+          onKeyDown={handleFilterDrawerKeyDown}
           onClick={() => setMobileFilterOpen(false)}
         >
           <div
             data-testid="mobile-filter-drawer"
-            className="w-full max-w-xs bg-white h-full flex flex-col shadow-2xl"
+            id="mobile-filter-drawer"
+            ref={mobileFilterDrawerRef}
+            className="w-full max-w-xs bg-white h-dvh flex flex-col shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Sticky Single Drawer Header */}
@@ -1463,7 +1512,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   data-testid="mobile-drawer-reset-filters"
                   onClick={() => {
                     onResetFilters();
-                    setCurrentPage(1);
+                    resetLocalPage();
                   }}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-[#8E4DEB] transition-colors"
                 >
@@ -1476,7 +1525,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   aria-label={
                     lang === 'ar' ? 'إغلاق نافذة التصفية' : 'Close filters drawer'
                   }
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#111318] hover:bg-slate-100 transition-colors"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-[#111318] hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#8E4DEB]"
                 >
                   <X className="w-5 h-5" />
                 </button>

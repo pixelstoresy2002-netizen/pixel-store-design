@@ -138,6 +138,12 @@ test('validateCustomerRequest rejects empty name or invalid phone number', () =>
   );
 });
 
+test('customer validation rejects values the backend schema cannot accept', () => {
+  assert.equal(validateCustomerRequest({ customerName: 'A'.repeat(101), phoneNumber: '+963 944 123 456' }).valid, false);
+  assert.equal(validateCustomerRequest({ customerName: 'Ahmad', phoneNumber: 'abc1234567' }).valid, false);
+  assert.equal(validateCustomerRequest({ customerName: 'Ahmad', phoneNumber: '1'.repeat(33) }).valid, false);
+});
+
 test('filterAndSortProducts respects use-case tags and expired offer removal from offers view', () => {
   const officeKeyboard: Product = {
     ...sampleProduct,

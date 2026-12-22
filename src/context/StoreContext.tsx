@@ -4,11 +4,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { StorefrontView } from '@/components/storefront/StoreHeader';
 import type { ArabicFontId, AttributeLabelCache, Brand, CatalogAttributeFilter, Category, DesignThemeId, FilterState, HeroSlide, Language, Offer, Product, PromoBanner, StoreService, StoreSettings, UseCaseTag } from '@/types/store';
 import { DEFAULT_ARABIC_FONT_ID, DEFAULT_THEME_ID, isOfferActive } from '@/utils/storeLogic';
-import { CATALOG_PAGE_SIZE, catalogHistoryUrl, catalogUrl, type CatalogPagination } from '@/lib/catalog-contract';
+import { CATALOG_PAGE_SIZE, catalogHistoryUrl, catalogUrl, lastCatalogPage, readCatalogPagination, type CatalogPagination } from '@/lib/catalog-contract';
 import { canApplyCatalogResponse } from '@/lib/catalog-request-state';
 import { getPublicProduct, mapApiProduct, submitCustomerInterest, type CustomerInterestResponse, emptySettings, type StorefrontDataStatus, type StorefrontInitialData } from '@/lib/storefront-api';
 import { isRequestableVariant, isVariantFamily, productDetailPath, selectedVariant, type CustomerInterestPayload } from '@/lib/variant-selection';
 import { mergeAttributeLabels, normalizeAttributeSelections, readAttributeFilters } from '@/lib/catalog-attributes';
+import { syncDocumentLanguage } from '@/lib/document-language';
 
 export const DEFAULT_FILTERS: FilterState = { searchQuery: '', categoryId: 'ALL', subcategoryId: 'ALL', useCaseId: 'ALL', brandIds: [], attributeSelections: [], minPriceUsd: 0, maxPriceUsd: null, conditions: [], availabilities: [], onlyOffers: false, onlyBestSellers: false, onlyNewArrivals: false, sortBy: 'featured' };
 type Value = {
@@ -22,8 +23,12 @@ export function StoreProvider({ children, initialData }: { children: React.React
   const [lang, setLang] = useState<Language>('ar'), [filters, setFilters] = useState(DEFAULT_FILTERS), [catalogPage, setCatalogPageState] = useState(1), [catalogProducts, setCatalogProducts] = useState(initialData.catalogProducts ?? initialData.products), [catalogPagination, setCatalogPagination] = useState<CatalogPagination>(initialData.catalogPagination ?? { page: 1, limit: CATALOG_PAGE_SIZE, total: initialData.products.length, totalPages: Math.ceil(initialData.products.length / CATALOG_PAGE_SIZE) }), [catalogIsLoading, setCatalogIsLoading] = useState(false), [catalogError, setCatalogError] = useState<string | null>(null), [retry, setRetry] = useState(0), [selectedServiceId, setSelectedServiceId] = useState<string | 'ALL'>('ALL'), [selectedProductId, setSelectedProductId] = useState(''), [requestModalProduct, setRequestModalProductState] = useState<Product | null>(null), [requestModalVariantId, setRequestModalVariantId] = useState<string | null>(null), [effectiveNowMs] = useState(() => Date.now());
   const [catalogAttributeFilters, setCatalogAttributeFilters] = useState(initialData.catalogAttributeFilters);
   const [attributeLabelCache, setAttributeLabelCache] = useState<AttributeLabelCache>(() => mergeAttributeLabels({}, initialData.catalogAttributeFilters ?? []));
+  useEffect(() => {
+    syncDocumentLanguage(document.documentElement, lang);
+  }, [lang]);
   const attributeSupported = catalogAttributeFilters !== undefined;
   const initialUrl = useRef(catalogUrl(DEFAULT_FILTERS, 1)), handledInitial = useRef(false), lastUrl = useRef<string | null>(null), sequence = useRef(0);
+  const requestContextVersion = useRef(0);
   const settings = initialData.settings ?? emptySettings();
   const updateFilters = useCallback((next: Partial<FilterState>) => { const merged = { ...filters, ...next, attributeSelections: normalizeAttributeSelections(next.attributeSelections ?? filters.attributeSelections) }; if (same(filters, merged)) return; setCatalogPageState(1); setFilters(merged); if (pathname === '/catalog') window.history.pushState(null, '', catalogHistoryUrl(merged, 1)); }, [filters, pathname]);
   const restoreCatalogUrl = useCallback((next: FilterState, page: number) => { setFilters((current) => same(current, next) ? current : next); setCatalogPageState((current) => current === page ? current : page); }, []);
@@ -49,7 +54,8 @@ export function StoreProvider({ children, initialData }: { children: React.React
     void fetch(url, { signal: controller.signal, headers: { accept: 'application/json' } })
       .then(async (response) => {
         const body = await response.json() as { data?: { items?: Product[]; pagination?: CatalogPagination; attributeFilters?: unknown }; error?: { message?: string } };
-        if (!response.ok || !Array.isArray(body.data?.items) || !body.data.pagination) {
+        const pagination = readCatalogPagination(body.data?.pagination);
+        if (!response.ok || !Array.isArray(body.data?.items) || !pagination) {
           throw new Error(body.error?.message || 'Catalog data is temporarily unavailable.');
         }
         if (!canApplyCatalogResponse(current, sequence.current, controller.signal.aborted)) return;
@@ -59,10 +65,10 @@ export function StoreProvider({ children, initialData }: { children: React.React
         if (!metadata && attributeSupported && filters.attributeSelections.length > 0) {
           lastUrl.current = catalogUrl(filters, catalogPage, CATALOG_PAGE_SIZE, false);
         }
-        const pagination = body.data.pagination;
-        if (pagination.totalPages > 0 && pagination.page > pagination.totalPages) {
-          setCatalogPageState(pagination.totalPages);
-          if (pathname === '/catalog' || pathname.startsWith('/category/')) window.history.replaceState(null, '', catalogHistoryUrl(filters, pagination.totalPages, pathname));
+        const lastValidPage = lastCatalogPage(pagination);
+        if (pagination.page > lastValidPage) {
+          setCatalogPageState(lastValidPage);
+          if (pathname === '/catalog' || pathname.startsWith('/category/')) window.history.replaceState(null, '', catalogHistoryUrl(filters, lastValidPage, pathname));
           return;
         }
         setCatalogProducts(body.data.items.map(mapApiProduct));
@@ -120,17 +126,20 @@ export function StoreProvider({ children, initialData }: { children: React.React
       router.push(productDetailPath(product));
       return;
     }
+    requestContextVersion.current += 1;
     setRequestModalVariantId(isVariantFamily(product) ? variantId ?? null : null);
     setRequestModalProductState(product);
   }, [router]);
   const setRequestModalProduct = useCallback((product: Product | null) => {
     if (product) openRequestForProduct(product);
-    else { setRequestModalProductState(null); setRequestModalVariantId(null); }
+    else { requestContextVersion.current += 1; setRequestModalProductState(null); setRequestModalVariantId(null); }
   }, [openRequestForProduct]);
   const refreshRequestProduct = useCallback(async (requireVariantSelection = false) => {
     if (!requestModalProduct) return false;
+    const version = ++requestContextVersion.current;
     try {
       const fresh = await getPublicProduct(requestModalProduct.slug ?? requestModalProduct.id);
+      if (version !== requestContextVersion.current) return false;
       if (fresh.id !== requestModalProduct.id || ((requireVariantSelection || isVariantFamily(requestModalProduct)) && fresh.variantSelection?.enabled !== true)) return false;
       setRequestModalProductState(fresh);
       setRequestModalVariantId(null);

@@ -103,6 +103,20 @@ test('valid 201 uses server confirmation, while an old 201 remains successful wi
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test('a variant inquiry requires matching server variant and authoritative price', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const data of [
+      { status: 'success' },
+      { status: 'success', variantId: firstId, priceUsdCents: 1200 },
+      { status: 'success', variantId: defaultId, priceUsdCents: -1 },
+    ]) {
+      globalThis.fetch = async () => Response.json({ data }, { status: 201 });
+      assert.equal((await submitCustomerInterest({ product: family, variantId: defaultId, customerName: 'Demo', phoneNumber: '+963900000000', note: '' })).status, 'error');
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test('variant error codes and non-201 responses never become successful', async () => {
   const originalFetch = globalThis.fetch;
   try {
@@ -114,12 +128,15 @@ test('variant error codes and non-201 responses never become successful', async 
       ['DUPLICATE_REQUEST', 409, 'duplicate'],
       ['PRODUCT_UNAVAILABLE', 404, 'unavailable'],
       ['REQUEST_UNAVAILABLE', 503, 'error'],
+      ['INVALID_JSON', 400, 'error'],
     ] as const) {
       globalThis.fetch = async () => Response.json({ requestId: 'test', error: { code, message: 'Test' } }, { status: httpStatus });
       const result = await submitCustomerInterest({ product: family, variantId: defaultId, customerName: 'Demo', phoneNumber: '+963900000000', note: '' });
       assert.equal(result.status, status, code);
     }
     globalThis.fetch = async () => Response.json({ data: { status: 'success' } }, { status: 200 });
+    assert.equal((await submitCustomerInterest({ product: simple, customerName: 'Demo', phoneNumber: '+963900000000', note: '' })).status, 'error');
+    globalThis.fetch = async () => new Response('Service unavailable', { status: 503, headers: { 'content-type': 'text/plain' } });
     assert.equal((await submitCustomerInterest({ product: simple, customerName: 'Demo', phoneNumber: '+963900000000', note: '' })).status, 'error');
   } finally { globalThis.fetch = originalFetch; }
 });

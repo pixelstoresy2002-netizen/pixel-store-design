@@ -173,7 +173,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectProduct(product.id)}
-                className="text-start hover:text-[#8E4DEB] transition-colors focus-visible:outline-none"
+                className="text-start hover:text-[#8E4DEB] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E4DEB]"
               >
                 {product.name[lang]}
               </button>
@@ -212,7 +212,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               type="button"
               onClick={() => onRequestProduct(product)}
               disabled={product.availability === 'OUT_OF_STOCK'}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-10 px-3 py-1.5 text-xs font-semibold rounded-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E4DEB] ${
                 product.availability === 'OUT_OF_STOCK'
                   ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                   : themeId === 'contrast'
@@ -320,7 +320,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               onClick={() => onSelectProduct(product.id)}
-              className="text-start hover:text-[#8E4DEB] transition-colors focus-visible:outline-none"
+              className="text-start hover:text-[#8E4DEB] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E4DEB]"
             >
               {product.name[lang]}
             </button>
@@ -387,7 +387,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             onClick={() => onRequestProduct(product)}
             disabled={product.availability === 'OUT_OF_STOCK'}
-            className={`px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-10 px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8E4DEB] ${
               themeId === 'contrast' ? 'rounded-none' : 'rounded-sm'
             } ${
               product.availability === 'OUT_OF_STOCK'

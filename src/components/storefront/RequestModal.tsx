@@ -133,10 +133,16 @@ export const RequestModal: React.FC<RequestModalProps> = ({
   const canSubmit = !variantRefreshBlocked && !isRefreshingVariant && (!variantFamily || variantRequestable);
 
   const refreshVariants = async () => {
+    const sequence = submissionSequenceRef.current;
     setIsRefreshingVariant(true);
-    const refreshed = await onRefreshProduct(true);
-    setVariantRefreshBlocked(!refreshed);
-    setIsRefreshingVariant(false);
+    try {
+      const refreshed = await onRefreshProduct(true);
+      if (sequence === submissionSequenceRef.current) setVariantRefreshBlocked(!refreshed);
+    } catch {
+      if (sequence === submissionSequenceRef.current) setVariantRefreshBlocked(true);
+    } finally {
+      if (sequence === submissionSequenceRef.current) setIsRefreshingVariant(false);
+    }
   };
 
   const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -308,7 +314,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
                 {product.variantSelection?.axisName || (lang === 'ar' ? 'الخيار' : 'Option')}: {activeVariant?.value || (lang === 'ar' ? 'غير محدد' : 'Not selected')}
               </div>
             )}
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex flex-wrap items-center gap-2 mt-1">
               <span
                 className="font-mono-num text-sm font-bold text-[#8E4DEB]"
                 dir="ltr"
@@ -326,7 +332,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
         </div>
 
         {submitted ? (
-          <div className="p-6 text-center space-y-4">
+          <div className="p-6 text-center space-y-4" role="status">
             <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
               <CheckCircle2 className="w-7 h-7" />
             </div>
@@ -414,6 +420,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
                 id="req-customer-name"
                 ref={nameInputRef}
                 type="text"
+                maxLength={100}
                 required
                 value={customerName}
                 aria-invalid={Boolean(errorMsg)}
@@ -440,6 +447,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
               <input
                 id="req-phone-number"
                 type="tel"
+                maxLength={32}
                 dir="ltr"
                 required
                 value={phoneNumber}
@@ -461,6 +469,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
               <textarea
                 id="req-note"
                 rows={3}
+                maxLength={1000}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={

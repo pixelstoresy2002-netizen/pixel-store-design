@@ -170,6 +170,20 @@ export function validateCustomerRequest(input: {
       errorEn: 'Please enter your full name (at least 2 characters).',
     };
   }
+  if (trimmedName.length > 100) {
+    return {
+      valid: false,
+      errorAr: 'يجب ألا يتجاوز الاسم 100 حرف.',
+      errorEn: 'Name must be 100 characters or fewer.',
+    };
+  }
+  if (trimmedPhone.length > 32 || !/^[0-9+\s().-]+$/u.test(trimmedPhone)) {
+    return {
+      valid: false,
+      errorAr: 'يرجى إدخال رقم هاتف صحيح للتواصل عبر واتساب.',
+      errorEn: 'Please enter a valid phone number for WhatsApp follow-up.',
+    };
+  }
   const digitsOnly = trimmedPhone.replace(/\D/g, '');
   if (digitsOnly.length < 7) {
     return {
