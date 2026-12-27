@@ -29,6 +29,15 @@ import {
 } from './storeLogic.ts';
 import type { FilterState, Offer, Product } from '../types/store.ts';
 
+test('SYP display reports an unavailable exchange rate without fabricating zero', () => {
+  for (const rate of [undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(formatSyp(0, 'en', rate), 'Exchange rate unavailable');
+    assert.equal(formatSyp(0, 'ar', rate), 'سعر الصرف غير متاح');
+  }
+  assert.equal(formatSyp(0, 'en', 12500), '0 SYP');
+  assert.equal(formatSyp(12500, 'en', 12500), '12,500 SYP');
+});
+
 const sampleProduct: Product = {
   id: 'prod-1',
   sku: 'PXL-KB-001',
@@ -72,8 +81,8 @@ test('convertUsdToSyp converts USD using global exchange rate accurately', () =>
   assert.equal(convertUsdToSyp(40, 12500), 500000);
   assert.equal(convertUsdToSyp(0, 12500), 0);
   assert.equal(formatUsd(1250), '$1,250');
-  assert.equal(formatSyp(500000, 'ar'), '500,000 ل.س');
-  assert.equal(formatSyp(500000, 'en'), '500,000 SYP');
+  assert.equal(formatSyp(500000, 'ar', 12500), '500,000 ل.س');
+  assert.equal(formatSyp(500000, 'en', 12500), '500,000 SYP');
 });
 
 test('active vs expired offer pricing behavior', () => {
@@ -142,6 +151,20 @@ test('customer validation rejects values the backend schema cannot accept', () =
   assert.equal(validateCustomerRequest({ customerName: 'A'.repeat(101), phoneNumber: '+963 944 123 456' }).valid, false);
   assert.equal(validateCustomerRequest({ customerName: 'Ahmad', phoneNumber: 'abc1234567' }).valid, false);
   assert.equal(validateCustomerRequest({ customerName: 'Ahmad', phoneNumber: '1'.repeat(33) }).valid, false);
+});
+
+test('customer phone validation accepts backend-supported local and international formats', () => {
+  for (const phoneNumber of ['1234567', '0991234567', '+963 944 123 456', ' (011) 234-5678 ', '+1 (234).567-8900', '1'.repeat(32)]) {
+    assert.equal(validateCustomerRequest({ customerName: 'Demo', phoneNumber }).valid, true, phoneNumber);
+  }
+});
+
+test('customer phone validation rejects zeros, invalid plus signs, and backend length violations', () => {
+  for (const phoneNumber of ['0000000', '+000 0000', '12+34567', '++1234567', '+123+4567', '123456', '1'.repeat(33), '.......', 'abc1234567']) {
+    const result = validateCustomerRequest({ customerName: 'Demo', phoneNumber });
+    assert.equal(result.valid, false, phoneNumber);
+    assert.ok(result.errorAr && result.errorEn, 'both languages must have a validation message');
+  }
 });
 
 test('filterAndSortProducts respects use-case tags and expired offer removal from offers view', () => {

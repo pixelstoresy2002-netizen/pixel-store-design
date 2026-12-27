@@ -204,7 +204,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 )}
               </div>
               <div className="font-mono-num text-[11px] font-medium text-slate-500">
-                {formatSyp(pricing.effectiveSyp, lang)}
+                {formatSyp(pricing.effectiveSyp, lang, usdToSypRate)}
               </div>
             </div>
 
@@ -379,7 +379,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
             {/* Converted SYP Price */}
             <div className="font-mono-num text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate">
-              {formatSyp(pricing.effectiveSyp, lang)}
+              {formatSyp(pricing.effectiveSyp, lang, usdToSypRate)}
             </div>
           </div>
 

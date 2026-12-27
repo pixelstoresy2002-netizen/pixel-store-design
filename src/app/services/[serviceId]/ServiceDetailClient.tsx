@@ -23,11 +23,11 @@ export function ServiceDetailClient({ serviceId }: { serviceId: string }) {
 
   const handleSelectService = (nextServiceId: string | 'ALL') => {
     setSelectedServiceId(nextServiceId);
-    router.push(
-      nextServiceId === 'ALL'
-        ? '/services'
-        : `/services/${encodeURIComponent(nextServiceId)}`,
-    );
+    if (nextServiceId === 'ALL') router.push('/services');
+    else {
+      const service = services.find((item) => item.id === nextServiceId);
+      if (service) router.push(`/services/${encodeURIComponent(service.slug)}`);
+    }
   };
 
   return (

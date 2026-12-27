@@ -973,7 +973,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </span>
                       </div>
                       <div className="font-mono-num text-xs text-[#EF875D] mt-0.5">
-                        {formatSyp(spotlightPricing.effectiveSyp, lang)}
+                        {formatSyp(spotlightPricing.effectiveSyp, lang, settings.usdToSypRate)}
                       </div>
                     </div>
 

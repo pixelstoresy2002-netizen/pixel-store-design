@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { chromium, expect } from '@playwright/test';
+
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+await context.route('**/*', (route) => ['GET', 'HEAD', 'OPTIONS'].includes(route.request().method()) ? route.continue() : route.abort());
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (error) => errors.push(error.message));
+page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+// The browser starts five seconds ahead of SSR; timers remain under test control.
+await page.clock.install({ time: Date.now() + 5000 });
+await page.goto('http://localhost:3110/catalog', { waitUntil: 'domcontentloaded' });
+await page.getByTestId('countdown-badge-compact').first().waitFor();
+await page.goto('http://localhost:3110/products/fixture-simple', { waitUntil: 'domcontentloaded' });
+const badge = page.getByTestId('countdown-badge-prominent');
+await badge.waitFor();
+assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+assert.ok(await badge.getByText('ثانية').isVisible());
+assert.ok(await page.getByText('$900', { exact: true }).first().isVisible());
+assert.ok(await page.getByText('$1,200', { exact: true }).first().isVisible());
+const seconds = badge.getByTestId('countdown-unit-seconds').locator('span').first();
+const before = await seconds.textContent();
+assert.match(before ?? '', /^\d+$/u);
+await page.clock.runFor(2000);
+await expect(seconds).not.toHaveText(before, { timeout: 5000 });
+await page.getByTestId('lang-toggle-btn').click();
+assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
+assert.ok(await badge.getByText('Sec').isVisible());
+await page.clock.runFor(180000);
+await badge.waitFor({ state: 'hidden' });
+assert.ok(await page.getByText('$1,200', { exact: true }).first().isVisible());
+assert.equal(await page.getByText('$900', { exact: true }).count(), 0);
+assert.equal(errors.filter((error) => /hydrat/i.test(error)).length, 0, errors.join('\n'));
+console.log(JSON.stringify({ result: 'PASS', browserClockOffsetSeconds: 5, updates: true, expiration: true, languages: ['ar', 'en'], consoleErrors: errors }));
+await browser.close();

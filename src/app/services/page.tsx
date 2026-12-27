@@ -31,7 +31,8 @@ function ServicesContent() {
     if (srvId === 'ALL') {
       router.push('/services');
     } else {
-      router.push(`/services/${encodeURIComponent(srvId)}`);
+      const service = services.find((item) => item.id === srvId);
+      if (service) router.push(`/services/${encodeURIComponent(service.slug)}`);
     }
   };
 

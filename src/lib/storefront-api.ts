@@ -7,10 +7,11 @@ import { readAttributeFilters } from './catalog-attributes.ts';
 export const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.pixelstoreonline.com').replace(/\/$/, '');
 export const apiUrl = (path: string) => `${apiBaseUrl}${path}`;
 
-export type CustomerInterestResult = 'success' | 'validation-error' | 'duplicate' | 'unavailable' | 'variant-required' | 'variant-invalid' | 'variant-unavailable' | 'error';
+export type CustomerInterestResult = 'success' | 'validation-error' | 'duplicate' | 'unavailable' | 'variant-required' | 'variant-invalid' | 'variant-unavailable' | 'rate-limited' | 'request-too-large' | 'error';
 export type CustomerInterestResponse = { status: CustomerInterestResult; priceUsdCents?: number; variantId?: string };
 export type StorefrontDataStatus = 'ready' | 'unavailable';
 export type StorefrontInitialData = {
+  initialNowMs: number;
   status: StorefrontDataStatus;
   products: Product[]; categories: Category[]; brands: Brand[]; useCaseTags: UseCaseTag[];
   catalogProducts?: Product[];
@@ -106,12 +107,12 @@ export async function getStorefrontInitialData(): Promise<StorefrontInitialData>
       envelope<ApiContent>('/api/content'),
     ]);
     return {
-      status: 'ready', products: homeCatalog.items.map(mapApiProduct),
+      status: 'ready', initialNowMs: Date.now(), products: homeCatalog.items.map(mapApiProduct),
       catalogProducts: catalog.items.map(mapApiProduct), catalogPagination: catalog.pagination,
       catalogAttributeFilters: readAttributeFilters(catalog.attributeFilters),
       ...mapApiContent(content),
     };
-  } catch { return { status: 'unavailable', products: [], categories: [], brands: [], useCaseTags: [], offers: [], heroSlides: [], promoBanners: [], services: [], settings: null }; }
+  } catch { return { status: 'unavailable', initialNowMs: Date.now(), products: [], categories: [], brands: [], useCaseTags: [], offers: [], heroSlides: [], promoBanners: [], services: [], settings: null }; }
 }
 
 export async function getPublicProduct(slug: string) { const data = await envelope<{ item: ApiProduct }>(`/api/products/${encodeURIComponent(slug)}`); return mapApiProduct(data.item); }
@@ -141,6 +142,8 @@ export async function submitCustomerInterest(payload: CustomerInterestPayload): 
     if (response.status === 400 && result.error?.code === 'VALIDATION_ERROR') return { status: 'validation-error' };
     if (response.status === 409 && result.error?.code === 'DUPLICATE_REQUEST') return { status: 'duplicate' };
     if (response.status === 404 && result.error?.code === 'PRODUCT_UNAVAILABLE') return { status: 'unavailable' };
+    if (response.status === 429 && result.error?.code === 'RATE_LIMITED') return { status: 'rate-limited' };
+    if (response.status === 413 && result.error?.code === 'REQUEST_TOO_LARGE') return { status: 'request-too-large' };
     return { status: 'error' };
   } catch { return { status: 'error' }; }
 }

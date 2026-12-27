@@ -218,13 +218,21 @@ export const RequestModal: React.FC<RequestModalProps> = ({
       }
       setErrorMsg(
         lang === 'ar'
-          ? result.status === 'duplicate'
+          ? result.status === 'rate-limited'
+            ? 'تم إرسال طلبات كثيرة. يرجى الانتظار قبل المحاولة مرة أخرى.'
+            : result.status === 'request-too-large'
+              ? 'حجم الطلب كبير جداً. يرجى تقليل النص والمحاولة مرة أخرى.'
+          : result.status === 'duplicate'
             ? 'تم استلام طلب مماثل مؤخراً. يرجى الانتظار قبل الإرسال مرة أخرى.'
             : result.status === 'validation-error'
               ? 'يرجى مراجعة الاسم ورقم الهاتف ثم المحاولة مرة أخرى.'
               : result.status === 'unavailable'
                 ? 'لم يعد هذا المنتج متاحاً للطلب. يرجى اختيار منتج آخر.'
             : 'تعذر تسجيل الطلب حالياً. يرجى المحاولة لاحقاً.'
+          : result.status === 'rate-limited'
+            ? 'Too many requests. Please wait before trying again.'
+            : result.status === 'request-too-large'
+              ? 'The request is too large. Please shorten your text and try again.'
           : result.status === 'duplicate'
             ? 'A matching request was received recently. Please wait before submitting again.'
             : result.status === 'validation-error'
@@ -324,7 +332,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
               {(!variantFamily || displayUsd !== null) && <>
                 <span className="text-slate-300">·</span>
                 <span className="font-mono-num text-xs text-slate-600">
-                  {variantFamily ? formatSyp(convertUsdToSyp(displayUsd! / 100, usdToSypRate), lang) : formatSyp(pricing.effectiveSyp, lang)}
+                  {variantFamily ? formatSyp(convertUsdToSyp(displayUsd! / 100, usdToSypRate), lang, usdToSypRate) : formatSyp(pricing.effectiveSyp, lang, usdToSypRate)}
                 </span>
               </>}
             </div>

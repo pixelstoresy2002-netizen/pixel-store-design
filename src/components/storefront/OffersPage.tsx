@@ -137,7 +137,7 @@ const OfferCardItem: React.FC<OfferCardItemProps> = ({
             </span>
           </div>
           <div className="font-mono-num text-[11px] font-semibold text-[#8E4DEB] truncate">
-            {formatSyp(pricing.effectiveSyp, lang)}
+            {formatSyp(pricing.effectiveSyp, lang, usdToSypRate)}
           </div>
         </div>
 

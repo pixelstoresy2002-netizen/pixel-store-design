@@ -32,7 +32,10 @@ export function formatUsd(priceUsd: number): string {
 /**
  * Formats SYP price cleanly with thousands separators and localized unit label.
  */
-export function formatSyp(priceSyp: number, lang: Language): string {
+export function formatSyp(priceSyp: number, lang: Language, rate: number | undefined): string {
+  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+    return lang === 'ar' ? 'سعر الصرف غير متاح' : 'Exchange rate unavailable';
+  }
   const formattedNumber = new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 0,
   }).format(priceSyp);
@@ -177,19 +180,16 @@ export function validateCustomerRequest(input: {
       errorEn: 'Name must be 100 characters or fewer.',
     };
   }
-  if (trimmedPhone.length > 32 || !/^[0-9+\s().-]+$/u.test(trimmedPhone)) {
-    return {
-      valid: false,
-      errorAr: 'يرجى إدخال رقم هاتف صحيح للتواصل عبر واتساب.',
-      errorEn: 'Please enter a valid phone number for WhatsApp follow-up.',
-    };
-  }
   const digitsOnly = trimmedPhone.replace(/\D/g, '');
-  if (digitsOnly.length < 7) {
+  const plusIsValid = !trimmedPhone.includes('+') ||
+    (trimmedPhone.startsWith('+') && trimmedPhone.indexOf('+', 1) === -1);
+  if (trimmedPhone.length < 7 || trimmedPhone.length > 32 ||
+      !/^[0-9+\s().-]+$/u.test(trimmedPhone) || digitsOnly.length < 7 ||
+      !/[1-9]/u.test(trimmedPhone) || !plusIsValid) {
     return {
       valid: false,
-      errorAr: 'يرجى إدخال رقم هاتف صحيح للتواصل عبر واتساب.',
-      errorEn: 'Please enter a valid phone number for WhatsApp follow-up.',
+      errorAr: 'أدخل ٧ أرقام على الأقل بينها رقم غير صفري، وبحد أقصى ٣٢ محرفاً. استخدم المسافات أو الأقواس أو النقطة أو الشرطة، و+ مرة واحدة في البداية فقط.',
+      errorEn: 'Use at least 7 digits including a nonzero digit, with no more than 32 characters. Spaces, parentheses, dots and hyphens are allowed; + can appear once at the start.',
     };
   }
   return { valid: true };

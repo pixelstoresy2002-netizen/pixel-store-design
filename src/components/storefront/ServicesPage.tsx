@@ -582,7 +582,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
                 <Link
                   key={srv.id}
                   data-testid={`service-card-${srv.id}`}
-                  href={`/services/${encodeURIComponent(srv.id)}`}
+                  href={`/services/${encodeURIComponent(srv.slug)}`}
                   aria-label={
                     lang === 'ar'
                       ? `عرض تفاصيل خدمة ${srv.title[lang]}`

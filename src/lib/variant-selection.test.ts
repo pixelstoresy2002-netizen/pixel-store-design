@@ -128,6 +128,8 @@ test('variant error codes and non-201 responses never become successful', async 
       ['DUPLICATE_REQUEST', 409, 'duplicate'],
       ['PRODUCT_UNAVAILABLE', 404, 'unavailable'],
       ['REQUEST_UNAVAILABLE', 503, 'error'],
+      ['RATE_LIMITED', 429, 'rate-limited'],
+      ['REQUEST_TOO_LARGE', 413, 'request-too-large'],
       ['INVALID_JSON', 400, 'error'],
     ] as const) {
       globalThis.fetch = async () => Response.json({ requestId: 'test', error: { code, message: 'Test' } }, { status: httpStatus });

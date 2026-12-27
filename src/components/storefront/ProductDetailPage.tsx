@@ -135,7 +135,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {/* Breadcrumb & Back Link */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <nav
-          className="flex items-center flex-wrap gap-1.5 text-xs text-slate-500"
+          className="flex min-w-0 max-w-full items-center flex-wrap gap-1.5 text-xs text-slate-500"
           aria-label="Breadcrumb"
         >
           <button
@@ -172,7 +172,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <span>/</span>
             </>
           )}
-          <span className="font-bold text-[#111318] truncate max-w-xs">
+          <span className="max-w-full font-bold text-[#111318] truncate">
             {product.name[lang]}
           </span>
         </nav>
@@ -464,7 +464,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 )}
               </div>
               <div className="font-mono-num text-sm font-bold text-[#8E4DEB] mt-1">
-                {variantFamily ? (activeVariant ? formatSyp(convertUsdToSyp(activeVariant.priceUsdCents / 100, usdToSypRate), lang) : '') : formatSyp(pricing.effectiveSyp, lang)}
+                {variantFamily ? (activeVariant ? formatSyp(convertUsdToSyp(activeVariant.priceUsdCents / 100, usdToSypRate), lang, usdToSypRate) : '') : formatSyp(pricing.effectiveSyp, lang, usdToSypRate)}
               </div>
             </div>
 
@@ -591,10 +591,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     key={sp.key}
                     className="px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs bg-white"
                   >
-                    <span className="min-w-0 break-words font-medium text-slate-500">
+                    <span className="min-w-0 flex-[2] break-words font-medium text-slate-500">
                       {sp.label}
                     </span>
-                    <span className="min-w-0 break-words font-bold text-[#111318] text-end">
+                    <span className="min-w-0 flex-[3] break-words font-bold text-[#111318] text-end">
                       {sp.value}
                     </span>
                   </div>
