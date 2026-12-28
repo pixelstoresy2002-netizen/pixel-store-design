@@ -31,6 +31,6 @@ await page.clock.runFor(180000);
 await badge.waitFor({ state: 'hidden' });
 assert.ok(await page.getByText('$1,200', { exact: true }).first().isVisible());
 assert.equal(await page.getByText('$900', { exact: true }).count(), 0);
-assert.equal(errors.filter((error) => /hydrat/i.test(error)).length, 0, errors.join('\n'));
+assert.equal(errors.filter((error) => /hydrat|#418|server rendered/i.test(error)).length, 0, errors.join('\n'));
 console.log(JSON.stringify({ result: 'PASS', browserClockOffsetSeconds: 5, updates: true, expiration: true, languages: ['ar', 'en'], consoleErrors: errors }));
 await browser.close();

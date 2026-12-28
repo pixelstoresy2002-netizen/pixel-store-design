@@ -14,6 +14,7 @@ export type StorefrontInitialData = {
   initialNowMs: number;
   status: StorefrontDataStatus;
   products: Product[]; categories: Category[]; brands: Brand[]; useCaseTags: UseCaseTag[];
+  catalogKey?: string;
   catalogProducts?: Product[];
   catalogPagination?: { page: number; limit: number; total: number; totalPages: number };
   catalogAttributeFilters?: CatalogAttributeFilter[];
@@ -70,11 +71,11 @@ export function mapApiProduct(product: ApiProduct): Product {
     ...product,
     name: asBilingual(product.name),
     description: asBilingual(product.description),
-    attributes: Array.isArray(product.attributes) ? product.attributes.map((attribute) => ({
+    ...(Array.isArray(product.attributes) ? { attributes: product.attributes.map((attribute) => ({
       ...attribute,
       name: asBilingual(attribute.name),
       value: asBilingual(attribute.value),
-    })) : undefined,
+    })) } : {}),
   };
 }
 
@@ -99,17 +100,25 @@ async function envelope<T>(path: string): Promise<T> {
   return body.data;
 }
 
-export async function getStorefrontInitialData(): Promise<StorefrontInitialData> {
+export async function getStorefrontInitialData(options: {
+  sections: string[];
+  products?: boolean;
+  catalogQuery?: string;
+}): Promise<StorefrontInitialData> {
+  const sections = new URLSearchParams(options.sections.map(section => ['section', section]));
   try {
     const [homeCatalog, catalog, content] = await Promise.all([
-      envelope<{ items: ApiProduct[] }>('/api/catalog?limit=100'),
-      envelope<{ items: ApiProduct[]; pagination?: StorefrontInitialData['catalogPagination']; attributeFilters?: unknown }>('/api/catalog?page=1&limit=20'),
-      envelope<ApiContent>('/api/content'),
+      options.products ? envelope<{ items: ApiProduct[] }>('/api/catalog?limit=100') : null,
+      options.catalogQuery ? envelope<{ items: ApiProduct[]; pagination: NonNullable<StorefrontInitialData['catalogPagination']>; attributeFilters?: unknown }>(
+        '/api/catalog?' + options.catalogQuery
+      ) : null,
+      envelope<ApiContent>('/api/content?' + sections),
     ]);
+    const attributes = readAttributeFilters(catalog?.attributeFilters);
     return {
-      status: 'ready', initialNowMs: Date.now(), products: homeCatalog.items.map(mapApiProduct),
-      catalogProducts: catalog.items.map(mapApiProduct), catalogPagination: catalog.pagination,
-      catalogAttributeFilters: readAttributeFilters(catalog.attributeFilters),
+      status: 'ready', initialNowMs: Date.now(), products: homeCatalog?.items.map(mapApiProduct) ?? [],
+      ...(catalog ? { catalogKey: options.catalogQuery, catalogProducts: catalog.items.map(mapApiProduct), catalogPagination: catalog.pagination } : {}),
+      ...(attributes ? { catalogAttributeFilters: attributes } : {}),
       ...mapApiContent(content),
     };
   } catch { return { status: 'unavailable', initialNowMs: Date.now(), products: [], categories: [], brands: [], useCaseTags: [], offers: [], heroSlides: [], promoBanners: [], services: [], settings: null }; }

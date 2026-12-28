@@ -14,8 +14,8 @@ test('service route identifiers reject missing or malformed values before lookup
 
 test('service links use the public slug while selection keeps the internal ID', () => {
   const directory = readFileSync(new URL('../components/storefront/ServicesPage.tsx', import.meta.url), 'utf8');
-  const listing = readFileSync(new URL('../app/services/page.tsx', import.meta.url), 'utf8');
-  const detail = readFileSync(new URL('../app/services/[serviceId]/ServiceDetailClient.tsx', import.meta.url), 'utf8');
+  const listing = readFileSync(new URL('../pages/services/index.tsx', import.meta.url), 'utf8');
+  const detail = readFileSync(new URL('../pages/services/[serviceId].tsx', import.meta.url), 'utf8');
   assert.match(directory, /<Link[\s\S]*?href=\{`\/services\/\$\{encodeURIComponent\(srv\.slug\)\}`\}/u);
   assert.match(directory, /activeServices\.find\(\(s\) => s\.id === selectedServiceId\)/u);
   for (const component of [listing, detail]) {

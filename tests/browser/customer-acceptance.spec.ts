@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const screenshots = path.resolve('browser-acceptance-2026-12-23');
+const screenshots = path.resolve('test-results', 'screenshots');
 const viewports = [320, 375, 390, 430, 768, 1024, 1440];
 
 async function assertNoHorizontalOverflow(page: Page) {
@@ -18,6 +18,15 @@ async function capture(page: Page, name: string) {
 }
 
 test.describe('Customer browser acceptance with localhost-only contract fixtures', () => {
+  test.beforeEach(async ({ context }) => {
+    const fixtureOrigin = 'http://127.0.0.1:' + (process.env.PLAYWRIGHT_FIXTURE_PORT ?? '4100');
+    await context.route('**/*', route => {
+      const request = route.request();
+      if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return route.continue();
+      return request.method() === 'POST' && request.url() === fixtureOrigin + '/api/customer-interest'
+        ? route.continue() : route.abort();
+    });
+  });
   test('renders the RTL homepage without horizontal overflow at the required widths', async ({ page }) => {
     for (const width of viewports) {
       await page.setViewportSize({ width, height: 900 });

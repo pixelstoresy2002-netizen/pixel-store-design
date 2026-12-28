@@ -10,6 +10,10 @@ if (process.env.FIXTURE_NO_SETTINGS === '1') content.settings = null;
 const populated = process.env.POPULATED_FIXTURE === '1';
 const definition = '44444444-4444-4444-8444-444444444444', red = '55555555-5555-4555-8555-555555555555', blue = '66666666-6666-4666-8666-666666666666';
 if (populated) {
+  const label = { ar: 'التبريد', en: 'Cooling' };
+  content.services.push({ id: 'cooling', slug: 'cooling-solutions', name: label, shortDescription: label, description: label, highlights: [], workflowSteps: [], isFeatured: true, images: [1, 2].map(i => ({ url: `/assets/services/cooling-${i}.svg` })) });
+  content.catalog.categories = ['laptops', 'new-laptops'].map((slug, index) => ({ slug, name: { ar: slug, en: slug }, sortOrder: index, parent: index ? { slug: 'laptops' } : null, useCaseTags: [] }));
+  content.homepage.banners.push({ id: 'fixture-hero', kind: 'HERO', title: label, subtitle: label, imageUrl: '/assets/services/cooling-1.svg', destinationUrl: '/catalog', destinationLabel: label });
   family.variantSelection.items.push({ id: '77777777-7777-4777-8777-777777777777', value: '2 TB', priceUsdCents: 150000, stockStatus: 'ON_REQUEST', requestable: true, imageUrl: '', sortOrder: 1 });
   content.offers.push({ id: '88888888-8888-4888-8888-888888888888', title: { ar: 'عرض تجريبي', en: 'Fixture offer' }, priceUsdCents: 90000, startsAt: '2020-01-01T00:00:00.000Z', endsAt: process.env.FIXTURE_OFFER_END || '2035-01-01T00:00:00.000Z', product: { id: productId } });
 }
@@ -27,6 +31,6 @@ http.createServer((req, res) => {
   res.setHeader('access-control-allow-origin', '*'); res.setHeader('access-control-allow-headers', 'content-type,accept'); res.setHeader('access-control-allow-methods', 'GET,OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   if (req.method !== 'GET') { res.writeHead(405).end(); return; }
-  const data = url.pathname === '/api/content' ? content : url.pathname === '/api/catalog' ? catalog(url.searchParams) : url.pathname === '/api/products/fixture-family' ? { item: family } : url.pathname === '/api/products/fixture-simple' ? { item: simple } : null;
+  const data = url.pathname === '/api/content' ? content : url.pathname === '/api/catalog' ? catalog(url.searchParams) : url.pathname === '/api/products/fixture-family' ? { item: family } : url.pathname === '/api/products/fixture-simple' ? { item: simple } : populated && url.pathname === '/api/services/cooling-solutions' ? { item: content.services[0] } : null;
   res.writeHead(data ? 200 : 404, { 'content-type': 'application/json' }); res.end(JSON.stringify(data ? { requestId: 'fixture', data } : { requestId: 'fixture', error: { code: 'NOT_FOUND', message: 'Fixture not found' } }));
 }).listen(3998, '127.0.0.1', () => console.log('fixture listening 3998'));

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Cpu,
@@ -267,17 +268,17 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
                 : 'Group 1 — Core Categories & Services'
             }
           >
-            <button
-              type="button"
+            <Link
+              href="/catalog"
+              prefetch={false}
               data-testid="nav-tab-all-products"
-              onClick={() => onNavigate('shop', 'ALL')}
               className={getTabClasses(
                 currentView === 'shop' && activeCategoryId === 'ALL'
               )}
             >
               <Store className="w-3.5 h-3.5 text-[#8E4DEB]" />
               <span>{lang === 'ar' ? 'جميع المنتجات' : 'All Products'}</span>
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -291,17 +292,17 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               <span>{lang === 'ar' ? 'الخدمات' : 'Services'}</span>
             </button>
 
-            <button
-              type="button"
+            <Link
+              href="/category/laptops"
+              prefetch={false}
               data-testid="nav-tab-laptops"
-              onClick={() => onNavigate('category', 'laptops')}
               className={getTabClasses(
                 currentView === 'category' && activeCategoryId === 'laptops'
               )}
             >
               <Laptop className="w-3.5 h-3.5 text-[#8E4DEB]" />
               <span>{lang === 'ar' ? 'اللابتوبات' : 'Laptops'}</span>
-            </button>
+            </Link>
 
             <button
               type="button"

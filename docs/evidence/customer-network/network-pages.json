@@ -1,0 +1,1169 @@
+{
+  "records": [
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/",
+      "type": "document",
+      "status": 200,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/assets/aistudio/image_92b9c716.png",
+      "type": "image",
+      "status": 200,
+      "mime": "image/png"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/assets/services/cooling-1.svg",
+      "type": "image",
+      "status": 200,
+      "mime": "image/svg+xml"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/0ldbecdbqw-il.css",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/2h0wkyk2pim1u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/1acnh2u_i0wyn.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/2vhkx8p6nsqit.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/35lf_561b-afl.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/2hxauq21k_w_r.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/2dpco3mzutu_5.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/15v90lnr3hv2q.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/chunks/1l_d4ptc1cnr6.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_buildManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_ssgManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_clientMiddlewareManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/s/silkscreen/v6/m8JUjfVPf62XiF7kO-i9aAhAfmyi2A.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YLNlaw.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscRiyS.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "catalog",
+      "method": "GET",
+      "url": "/_next/static/chunks/3zcbz-3xpuj0a.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "catalog",
+      "method": "GET",
+      "url": "/_next/static/chunks/3vjus8eycz_e7.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "catalog",
+      "method": "GET",
+      "url": "/_next/static/chunks/2-8wfhl7wdd4u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "catalog",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/catalog.json",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "initial",
+      "method": "GET",
+      "url": "/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "search",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "sort",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture&sort=price-asc",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "attribute",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture&attribute=44444444-4444-4444-8444-444444444444%3A55555555-5555-4555-8555-555555555555&sort=price-asc",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "attribute",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture&attribute=44444444-4444-4444-8444-444444444444%3A55555555-5555-4555-8555-555555555555&attribute=44444444-4444-4444-8444-444444444444%3A66666666-6666-4666-8666-666666666666&sort=price-asc",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "pagination",
+      "method": "GET",
+      "url": "/api/catalog?page=2&limit=20&q=fixture&attribute=44444444-4444-4444-8444-444444444444%3A55555555-5555-4555-8555-555555555555&attribute=44444444-4444-4444-8444-444444444444%3A66666666-6666-4666-8666-666666666666&sort=price-asc",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "pagination",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture&attribute=44444444-4444-4444-8444-444444444444%3A55555555-5555-4555-8555-555555555555&attribute=44444444-4444-4444-8444-444444444444%3A66666666-6666-4666-8666-666666666666&sort=price-asc",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "pagination",
+      "method": "GET",
+      "url": "/api/catalog?page=2&limit=20&q=fixture&attribute=44444444-4444-4444-8444-444444444444%3A55555555-5555-4555-8555-555555555555&attribute=44444444-4444-4444-8444-444444444444%3A66666666-6666-4666-8666-666666666666&sort=price-asc",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/catalog?page=2&limit=20&q=fixture&attribute=44444444-4444-4444-8444-444444444444%3A55555555-5555-4555-8555-555555555555&attribute=44444444-4444-4444-8444-444444444444%3A66666666-6666-4666-8666-666666666666&sort=price-asc",
+      "type": "document",
+      "status": 200,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/0ldbecdbqw-il.css",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/2h0wkyk2pim1u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/1acnh2u_i0wyn.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/2vhkx8p6nsqit.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/35lf_561b-afl.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/2hxauq21k_w_r.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/2dpco3mzutu_5.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/3vjus8eycz_e7.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/chunks/2-8wfhl7wdd4u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_buildManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_ssgManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_clientMiddlewareManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/s/silkscreen/v6/m8JUjfVPf62XiF7kO-i9aAhAfmyi2A.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscRiyS.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "category",
+      "method": "GET",
+      "url": "/_next/static/chunks/14g48ua_z1g4_.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "deep link and refresh",
+      "method": "GET",
+      "url": "/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "category",
+      "method": "GET",
+      "url": "/_next/static/chunks/0kwm-nkyqrr7h.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "category",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/category/laptops.json?categoryId=laptops",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "category",
+      "method": "GET",
+      "url": "/_next/static/chunks/1zekzbpf3mas4.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "category",
+      "method": "GET",
+      "url": "/_next/static/chunks/3l15clu3c4g1e.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "category",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/category/laptops/new-laptops.json?page=1&limit=20&category=laptops&subcategory=new-laptops&categoryId=laptops&subcategoryId=new-laptops",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "product",
+      "method": "GET",
+      "url": "/_next/static/chunks/2c_s64wlemj72.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "product",
+      "method": "GET",
+      "url": "/_next/static/chunks/15xbkgpgb5p19.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "product",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-simple.json?productId=fixture-simple",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "related variant and inquiry",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-family.json?productId=fixture-family",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "related variant and inquiry",
+      "method": "POST",
+      "url": "/api/customer-interest",
+      "type": "fetch",
+      "status": 201,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "offers",
+      "method": "GET",
+      "url": "/_next/static/chunks/24q2j0otwhuog.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "offers",
+      "method": "GET",
+      "url": "/_next/static/chunks/1iv49om1ngd-f.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "offers",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/offers.json",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/static/chunks/33nbwe37q1rvk.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/static/chunks/3hhvi4ydjsu_g.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/services.json",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/assets/services/cooling-2.svg",
+      "type": "image",
+      "status": 200,
+      "mime": "image/svg+xml"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/assets/services/cooling-1.svg",
+      "type": "image",
+      "status": 200,
+      "mime": "image/svg+xml"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/static/chunks/334e6ltlmljsq.js",
+      "type": "other",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/static/chunks/334e6ltlmljsq.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/static/chunks/1s0autnsfoqu0.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "services",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/services/cooling-solutions.json?serviceId=cooling-solutions",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "contact",
+      "method": "GET",
+      "url": "/_next/static/chunks/2p92satcl-ub-.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "contact",
+      "method": "GET",
+      "url": "/_next/static/chunks/0dyjxeqad24v-.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "contact",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/contact.json",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "catalog error, retry and empty result",
+      "method": "GET",
+      "url": "/_next/data/U03wh6g_4XFM82CcaGNdI/catalog.json",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "json": true
+    },
+    {
+      "navigation": "catalog error, retry and empty result",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture-empty",
+      "type": "fetch",
+      "status": 503,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "catalog error, retry and empty result",
+      "method": "GET",
+      "url": "/api/catalog?page=1&limit=20&q=fixture-empty",
+      "type": "fetch",
+      "status": 200,
+      "mime": "application/json",
+      "json": true
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/missing-route",
+      "type": "document",
+      "status": 404,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/0ldbecdbqw-il.css",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2h0wkyk2pim1u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/1acnh2u_i0wyn.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2vhkx8p6nsqit.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/35lf_561b-afl.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2hxauq21k_w_r.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2dpco3mzutu_5.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/1u3_y546pwls2.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_buildManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_ssgManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_clientMiddlewareManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3zcbz-3xpuj0a.js",
+      "type": "other",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3zcbz-3xpuj0a.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3vjus8eycz_e7.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2-8wfhl7wdd4u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscRiyS.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/products/no-such-product",
+      "type": "document",
+      "status": 404,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/0ldbecdbqw-il.css",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2h0wkyk2pim1u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/1acnh2u_i0wyn.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2vhkx8p6nsqit.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/35lf_561b-afl.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2hxauq21k_w_r.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2dpco3mzutu_5.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/1u3_y546pwls2.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_buildManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_ssgManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_clientMiddlewareManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3zcbz-3xpuj0a.js",
+      "type": "other",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3zcbz-3xpuj0a.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3vjus8eycz_e7.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2-8wfhl7wdd4u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscRiyS.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/services/no-such-service",
+      "type": "document",
+      "status": 404,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/0ldbecdbqw-il.css",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2h0wkyk2pim1u.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/1acnh2u_i0wyn.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2vhkx8p6nsqit.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/35lf_561b-afl.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2hxauq21k_w_r.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/2dpco3mzutu_5.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/1u3_y546pwls2.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_buildManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_ssgManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/U03wh6g_4XFM82CcaGNdI/_clientMiddlewareManifest.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/css2?family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap",
+      "type": "stylesheet",
+      "status": 200,
+      "mime": "text/css; charset=utf-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/33nbwe37q1rvk.js",
+      "type": "other",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/33nbwe37q1rvk.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/_next/static/chunks/3hhvi4ydjsu_g.js",
+      "type": "script",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscRiyS.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/cairo/v31/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    },
+    {
+      "navigation": "404",
+      "method": "GET",
+      "url": "/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2",
+      "type": "font",
+      "status": 200,
+      "mime": "font/woff2"
+    }
+  ],
+  "violations": []
+}

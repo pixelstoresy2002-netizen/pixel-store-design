@@ -96,6 +96,7 @@ const api = createServer(async (request, response) => {
 });
 
 api.listen(apiPort, '127.0.0.1', () => {
+  if (process.env.FIXTURE_API_ONLY === '1') return;
   const env = { ...process.env, NEXT_PUBLIC_API_BASE_URL: `http://127.0.0.1:${apiPort}` };
   const next = spawn(process.execPath, ['./node_modules/next/dist/bin/next', 'start', '-p', String(appPort), '-H', '127.0.0.1'], { cwd: process.cwd(), env, stdio: 'inherit' });
   let stopping = false;

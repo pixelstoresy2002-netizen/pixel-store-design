@@ -1,0 +1,212 @@
+[
+  {
+    "pair": 0,
+    "router": "app",
+    "metrics": {
+      "language": 91.5,
+      "home-catalog": 130.90000000596046,
+      "search": 123.7999999821186,
+      "sort": 71.69999998807907,
+      "attribute": 54,
+      "clear attribute": 48.19999998807907,
+      "catalog-product": 81.30000001192093,
+      "related-product": 69.2999999821186,
+      "select variant": 33.5
+    }
+  },
+  {
+    "pair": 0,
+    "router": "pages",
+    "metrics": {
+      "language": 92.59999999403954,
+      "home-catalog": 102.40000000596046,
+      "search": 56.19999998807907,
+      "sort": 50.19999998807907,
+      "attribute": 91,
+      "clear attribute": 59.5,
+      "catalog-product": 77,
+      "related-product": 46.80000001192093,
+      "select variant": 33.099999994039536
+    }
+  },
+  {
+    "pair": 1,
+    "router": "pages",
+    "metrics": {
+      "language": 88.5,
+      "home-catalog": 98.19999998807907,
+      "search": 58.099999994039536,
+      "sort": 49.900000005960464,
+      "attribute": 99.2000000178814,
+      "clear attribute": 64.40000000596046,
+      "catalog-product": 71.59999999403954,
+      "related-product": 47.29999998211861,
+      "select variant": 33
+    }
+  },
+  {
+    "pair": 1,
+    "router": "app",
+    "metrics": {
+      "language": 86.09999999403954,
+      "home-catalog": 119.2999999821186,
+      "search": 65.40000000596046,
+      "sort": 72.60000002384186,
+      "attribute": 59.099999994039536,
+      "clear attribute": 36.900000005960464,
+      "catalog-product": 71.19999998807907,
+      "related-product": 57.5,
+      "select variant": 33.400000005960464
+    }
+  },
+  {
+    "pair": 2,
+    "router": "app",
+    "metrics": {
+      "language": 93.69999998807907,
+      "home-catalog": 128.90000000596046,
+      "search": 57.900000005960464,
+      "sort": 97.5,
+      "attribute": 74.30000001192093,
+      "clear attribute": 73.90000000596046,
+      "catalog-product": 89.2999999821186,
+      "related-product": 62.20000001788139,
+      "select variant": 32.599999994039536
+    }
+  },
+  {
+    "pair": 2,
+    "router": "pages",
+    "metrics": {
+      "language": 94.7999999821186,
+      "home-catalog": 101.90000000596046,
+      "search": 51.39999997615814,
+      "sort": 48.5,
+      "attribute": 73.5,
+      "clear attribute": 70,
+      "catalog-product": 89.90000000596046,
+      "related-product": 49.19999998807907,
+      "select variant": 32.89999997615814
+    }
+  },
+  {
+    "pair": 3,
+    "router": "pages",
+    "metrics": {
+      "language": 83.09999999403954,
+      "home-catalog": 96,
+      "search": 68.90000000596046,
+      "sort": 45.80000001192093,
+      "attribute": 49.900000005960464,
+      "clear attribute": 68.5,
+      "catalog-product": 66.19999998807907,
+      "related-product": 48.30000001192093,
+      "select variant": 33.099999994039536
+    }
+  },
+  {
+    "pair": 3,
+    "router": "app",
+    "metrics": {
+      "language": 92.60000002384186,
+      "home-catalog": 157.5,
+      "search": 66.2000000178814,
+      "sort": 82.09999999403954,
+      "attribute": 49.60000002384186,
+      "clear attribute": 57.89999997615814,
+      "catalog-product": 77.60000002384186,
+      "related-product": 48.69999998807907,
+      "select variant": 32
+    }
+  },
+  {
+    "pair": 4,
+    "router": "app",
+    "metrics": {
+      "language": 107.90000000596046,
+      "home-catalog": 163.39999997615814,
+      "search": 74.09999999403954,
+      "sort": 49.79999998211861,
+      "attribute": 105.59999999403954,
+      "clear attribute": 74.5,
+      "catalog-product": 97,
+      "related-product": 57.599999994039536,
+      "select variant": 30.69999998807907
+    }
+  },
+  {
+    "pair": 4,
+    "router": "pages",
+    "metrics": {
+      "language": 106,
+      "home-catalog": 138.2999999821186,
+      "search": 132.10000002384186,
+      "sort": 65.19999998807907,
+      "attribute": 66.60000002384186,
+      "clear attribute": 53.89999997615814,
+      "catalog-product": 118.60000002384186,
+      "related-product": 60.599999994039536,
+      "select variant": 33.20000001788139
+    }
+  },
+  {
+    "pair": 5,
+    "router": "pages",
+    "metrics": {
+      "language": 110.09999999403954,
+      "home-catalog": 135,
+      "search": 91.5,
+      "sort": 109.5,
+      "attribute": 96.30000001192093,
+      "clear attribute": 63.099999994039536,
+      "catalog-product": 119.80000001192093,
+      "related-product": 60.29999998211861,
+      "select variant": 33.099999994039536
+    }
+  },
+  {
+    "pair": 5,
+    "router": "app",
+    "metrics": {
+      "language": 103.90000000596046,
+      "home-catalog": 230.40000000596046,
+      "search": 113.59999999403954,
+      "sort": 69.5,
+      "attribute": 65.80000001192093,
+      "clear attribute": 55.400000005960464,
+      "catalog-product": 88.19999998807907,
+      "related-product": 58.80000001192093,
+      "select variant": 29.80000001192093
+    }
+  },
+  {
+    "pair": 6,
+    "router": "app",
+    "metrics": {
+      "language": 102.39999997615814,
+      "home-catalog": 160.2000000178814,
+      "search": 108.30000001192093,
+      "sort": 66.19999998807907,
+      "attribute": 88.40000000596046,
+      "clear attribute": 86.7999999821186,
+      "catalog-product": 99.30000001192093,
+      "related-product": 74.19999998807907,
+      "select variant": 33.099999994039536
+    }
+  },
+  {
+    "pair": 6,
+    "router": "pages",
+    "metrics": {
+      "language": 107.5,
+      "home-catalog": 123.5,
+      "search": 61.79999998211861,
+      "sort": 79.40000000596046,
+      "attribute": 92.59999999403954,
+      "clear attribute": 65,
+      "catalog-product": 78.80000001192093,
+      "related-product": 46.19999998807907,
+      "select variant": 33.30000001192093
+    }
+  }
+]

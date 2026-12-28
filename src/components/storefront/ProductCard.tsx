@@ -34,7 +34,7 @@ interface ProductCardProps {
   onRequestProduct: (product: Product) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+export const ProductCard = React.memo(function ProductCard({
   product,
   brands,
   offers,
@@ -46,7 +46,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   showCountdown = false,
   onSelectProduct,
   onRequestProduct,
-}) => {
+}: ProductCardProps) {
   const brand = brands.find((b) => b.id === product.brandId);
   const pricing = resolveProductPricing(product, offers, usdToSypRate, nowMs);
 
@@ -405,4 +405,4 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
     </article>
   );
-};
+});

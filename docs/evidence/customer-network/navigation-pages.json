@@ -1,0 +1,687 @@
+{
+  "samples": [
+    {
+      "run": 1,
+      "name": "language",
+      "ms": 230.65989999999965
+    },
+    {
+      "run": 1,
+      "name": "home-catalog",
+      "ms": 245.97410000000036
+    },
+    {
+      "run": 1,
+      "name": "search",
+      "ms": 56.37219999999979
+    },
+    {
+      "run": 1,
+      "name": "sort",
+      "ms": 51.32790000000023
+    },
+    {
+      "run": 1,
+      "name": "attribute",
+      "ms": 76.12910000000011
+    },
+    {
+      "run": 1,
+      "name": "clear attribute",
+      "ms": 109.85760000000028
+    },
+    {
+      "run": 1,
+      "name": "page 2",
+      "ms": 97.91359999999986
+    },
+    {
+      "run": 1,
+      "name": "back",
+      "ms": 34.53620000000001
+    },
+    {
+      "run": 1,
+      "name": "forward",
+      "ms": 30.027399999999943
+    },
+    {
+      "run": 1,
+      "name": "category",
+      "ms": 135.04559999999947
+    },
+    {
+      "run": 1,
+      "name": "catalog-product",
+      "ms": 126.24569999999949
+    },
+    {
+      "run": 1,
+      "name": "related-product",
+      "ms": 65.55230000000029
+    },
+    {
+      "run": 1,
+      "name": "select variant",
+      "ms": 56.02779999999984
+    },
+    {
+      "run": 2,
+      "name": "language",
+      "ms": 158.86210000000028
+    },
+    {
+      "run": 2,
+      "name": "home-catalog",
+      "ms": 163.9345999999996
+    },
+    {
+      "run": 2,
+      "name": "search",
+      "ms": 67.67150000000038
+    },
+    {
+      "run": 2,
+      "name": "sort",
+      "ms": 69.16180000000077
+    },
+    {
+      "run": 2,
+      "name": "attribute",
+      "ms": 100.77859999999964
+    },
+    {
+      "run": 2,
+      "name": "clear attribute",
+      "ms": 113.79740000000038
+    },
+    {
+      "run": 2,
+      "name": "page 2",
+      "ms": 89.60570000000007
+    },
+    {
+      "run": 2,
+      "name": "back",
+      "ms": 50.093299999999545
+    },
+    {
+      "run": 2,
+      "name": "forward",
+      "ms": 44.32049999999981
+    },
+    {
+      "run": 2,
+      "name": "category",
+      "ms": 94.20349999999962
+    },
+    {
+      "run": 2,
+      "name": "catalog-product",
+      "ms": 154.33170000000064
+    },
+    {
+      "run": 2,
+      "name": "related-product",
+      "ms": 100.23570000000018
+    },
+    {
+      "run": 2,
+      "name": "select variant",
+      "ms": 61.79809999999998
+    },
+    {
+      "run": 3,
+      "name": "language",
+      "ms": 148.66589999999997
+    },
+    {
+      "run": 3,
+      "name": "home-catalog",
+      "ms": 201.0550000000003
+    },
+    {
+      "run": 3,
+      "name": "search",
+      "ms": 55.54659999999967
+    },
+    {
+      "run": 3,
+      "name": "sort",
+      "ms": 35.52809999999954
+    },
+    {
+      "run": 3,
+      "name": "attribute",
+      "ms": 71.93379999999888
+    },
+    {
+      "run": 3,
+      "name": "clear attribute",
+      "ms": 84.17020000000048
+    },
+    {
+      "run": 3,
+      "name": "page 2",
+      "ms": 81.38969999999972
+    },
+    {
+      "run": 3,
+      "name": "back",
+      "ms": 38.643700000000536
+    },
+    {
+      "run": 3,
+      "name": "forward",
+      "ms": 43.41749999999956
+    },
+    {
+      "run": 3,
+      "name": "category",
+      "ms": 127.47539999999935
+    },
+    {
+      "run": 3,
+      "name": "catalog-product",
+      "ms": 141.05879999999888
+    },
+    {
+      "run": 3,
+      "name": "related-product",
+      "ms": 68.4377000000004
+    },
+    {
+      "run": 3,
+      "name": "select variant",
+      "ms": 53.821500000000015
+    }
+  ],
+  "network": [
+    {
+      "run": 1,
+      "navigation": "home-catalog",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/catalog.json",
+      "query": [],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 17471,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "search",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "sort",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "attribute",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "attribute",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 9679,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "clear attribute",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "page 2",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 3968,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "back",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "forward",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 3968,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "category",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/category/laptops.json",
+      "query": [
+        "categoryId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 17501,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "catalog-product",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-simple.json",
+      "query": [
+        "productId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 21387,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 1,
+      "navigation": "related-product",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-family.json",
+      "query": [
+        "productId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 22014,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "home-catalog",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/catalog.json",
+      "query": [],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 17471,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "search",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "sort",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "attribute",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "attribute",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 9679,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "clear attribute",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "page 2",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 3968,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "back",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "forward",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 3968,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "category",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/category/laptops.json",
+      "query": [
+        "categoryId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 17501,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "catalog-product",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-simple.json",
+      "query": [
+        "productId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 21387,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 2,
+      "navigation": "related-product",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-family.json",
+      "query": [
+        "productId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 22014,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "home-catalog",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/catalog.json",
+      "query": [],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 17471,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "search",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "sort",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "attribute",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "attribute",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 9679,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "clear attribute",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "page 2",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 3968,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "back",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 15305,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "forward",
+      "path": "/api/catalog",
+      "query": [
+        "page",
+        "limit",
+        "q",
+        "sort"
+      ],
+      "mime": "application/json",
+      "bytes": 3968,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "category",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/category/laptops.json",
+      "query": [
+        "categoryId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 17501,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "catalog-product",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-simple.json",
+      "query": [
+        "productId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 21387,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    },
+    {
+      "run": 3,
+      "navigation": "related-product",
+      "path": "/_next/data/U03wh6g_4XFM82CcaGNdI/products/fixture-family.json",
+      "query": [
+        "productId"
+      ],
+      "mime": "application/json; charset=utf-8",
+      "bytes": 22014,
+      "status": 200,
+      "method": "GET",
+      "resource": "fetch"
+    }
+  ]
+}

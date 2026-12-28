@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 
-import { useStore } from '../../../context/StoreContext';
+import { useContext } from 'react';
+import { CustomerLanguage } from '@/context/CustomerLanguage';
 
 export default function ServiceNotFound() {
-  const { lang } = useStore();
+  const { lang } = useContext(CustomerLanguage);
 
   return (
     <main className="mx-auto flex min-h-[55vh] max-w-[760px] items-center px-4 py-10 sm:px-6">

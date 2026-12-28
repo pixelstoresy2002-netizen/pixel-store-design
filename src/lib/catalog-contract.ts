@@ -2,6 +2,8 @@ import type { FilterState } from '@/types/store';
 import { apiUrl } from './storefront-api.ts';
 import { attributeSelectionsFromParams, normalizeAttributeSelections } from './catalog-attributes.ts';
 
+export const DEFAULT_FILTERS: FilterState = { searchQuery: '', categoryId: 'ALL', subcategoryId: 'ALL', useCaseId: 'ALL', brandIds: [], attributeSelections: [], minPriceUsd: 0, maxPriceUsd: null, conditions: [], availabilities: [], onlyOffers: false, onlyBestSellers: false, onlyNewArrivals: false, sortBy: 'featured' };
+
 export const CATALOG_PAGE_SIZE = 20;
 
 export interface CatalogPagination {
@@ -118,4 +120,15 @@ export function filtersFromCatalogSearchParams(
 export function pageFromCatalogSearchParams(params: URLSearchParams) {
   const page = Number(params.get('page'));
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+
+export function catalogLocation(path: string) {
+  const url = new URL(path, 'http://storefront.local');
+  const filters = filtersFromCatalogSearchParams(url.searchParams, DEFAULT_FILTERS);
+  const [, section, category, subcategory] = url.pathname.split('/');
+  if (section === 'category') {
+    filters.categoryId = decodeURIComponent(category);
+    filters.subcategoryId = subcategory ? decodeURIComponent(subcategory) : 'ALL';
+  }
+  return { filters, page: pageFromCatalogSearchParams(url.searchParams), pathname: url.pathname };
 }
