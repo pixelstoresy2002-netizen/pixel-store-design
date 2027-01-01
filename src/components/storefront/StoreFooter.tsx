@@ -120,7 +120,7 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('services', 'service-cooling')}
+                  onClick={() => onNavigate('services', 'cooling-solutions')}
                   className="inline-flex items-center gap-1.5 text-sky-400 hover:text-white font-semibold transition-colors"
                 >
                   <Snowflake className="w-3.5 h-3.5" />

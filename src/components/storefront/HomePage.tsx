@@ -85,6 +85,9 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHeroHovered, setIsHeroHovered] = useState(false);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
 
@@ -99,6 +102,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
   const heroSlides = activeHeroSlides;
+  if (activeSlide >= Math.max(1, heroSlides.length)) setActiveSlide(0);
 
   const activePromoBanners = (propPromoBanners ?? [])
     .filter((b) => b.isActive !== false)
@@ -118,19 +122,20 @@ export const HomePage: React.FC<HomePageProps> = ({
     return () => mq.removeEventListener?.('change', handler);
   }, []);
 
-  // Auto-advance hero slider every 5.5s, pausing on hover and resetting after manual navigation
   useEffect(() => {
-    if (isHeroHovered || prefersReducedMotion || heroSlides.length <= 1) {
-      return;
-    }
+    const update = () => setHidden(document.hidden);
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  const paused = heroPaused || hidden || keyboardFocus || isHeroHovered || prefersReducedMotion;
+  useEffect(() => {
+    if (paused || heroSlides.length < 2) return;
     const timer = window.setTimeout(() => {
-      setActiveSlide((prev) =>
-        getNextHeroSlideIndex(prev, heroSlides.length, 'next')
-      );
+      setActiveSlide(prev => getNextHeroSlideIndex(prev, heroSlides.length, 'next'));
     }, HERO_AUTOPLAY_INTERVAL_MS);
-
     return () => window.clearTimeout(timer);
-  }, [activeSlide, isHeroHovered, prefersReducedMotion, heroSlides.length]);
+  }, [activeSlide, paused, heroSlides.length]);
 
   const goToPrevSlide = () => {
     setActiveSlide((prev) =>
@@ -316,7 +321,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div
             data-testid="hero-carousel"
             data-active-slide={activeSlide}
-            data-paused={isHeroHovered ? 'true' : 'false'}
+            data-paused={paused}
+            data-pause-reason={prefersReducedMotion ? 'reduced-motion' : heroPaused ? 'manual' : hidden ? 'hidden' : keyboardFocus ? 'focus' : isHeroHovered ? 'hover' : undefined}
             tabIndex={0}
             role="region"
             aria-roledescription="carousel"
@@ -325,8 +331,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 ? 'العروض والأقسام المميزة في بيكسل ستور'
                 : 'Pixel Store Featured Hardware Carousel'
             }
-            onMouseEnter={() => setIsHeroHovered(true)}
-            onMouseLeave={() => setIsHeroHovered(false)}
+            onPointerMove={event => { if (event.pointerType === 'mouse') setIsHeroHovered(true); }}
+            onPointerLeave={() => setIsHeroHovered(false)}
+            onFocusCapture={event => setKeyboardFocus(event.target.matches(':focus-visible'))}
+            onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false); }}
             onKeyDown={handleHeroKeyDown}
             onTouchStart={handleHeroTouchStart}
             onTouchEnd={handleHeroTouchEnd}
@@ -340,7 +348,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 : 'rounded-lg bg-[#111318] bg-pixel-grid-dark text-white border border-slate-800'
             }`}
           >
-            {/* Stacked 5-Slide Stage with Smooth 1050ms Crossfade + Subtle Motion */}
+            {/* Managed slides share a 300ms crossfade */}
             <div className="relative z-10 grid grid-cols-1 flex-1 items-center">
               {heroSlides.map((slide, idx) => {
                 const isActive = activeSlide === idx;
@@ -355,7 +363,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         ? isActive
                           ? 'opacity-100 z-10 pointer-events-auto'
                           : 'opacity-0 z-0 pointer-events-none'
-                        : `transition-[opacity,transform] duration-[1050ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        : `transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             isActive
                               ? 'opacity-100 translate-y-0 scale-100 z-10 pointer-events-auto'
                               : 'opacity-0 translate-y-1.5 scale-[0.985] z-0 pointer-events-none'
@@ -431,7 +439,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {/* Slide Hardware Visual */}
                     <div className="md:col-span-5 flex items-center justify-center">
                       <div
-                        className={`w-full max-w-[260px] aspect-[4/3] overflow-hidden border p-2 transition-transform duration-[1050ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`w-full max-w-[260px] aspect-[4/3] overflow-hidden border p-2 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isActive ? 'scale-100' : 'scale-95'
                         } ${
                           themeId === 'contrast'
@@ -463,13 +471,20 @@ export const HomePage: React.FC<HomePageProps> = ({
               }`}
             >
               <div className="flex items-center gap-2">
+                {heroSlides.length > 1 && !prefersReducedMotion && (
+                  <button type="button" data-testid="hero-pause" aria-pressed={heroPaused}
+                    onClick={() => setHeroPaused(value => !value)}
+                    className="px-2 py-1 text-xs font-semibold">
+                    {heroPaused ? (lang === 'ar' ? 'استئناف' : 'Resume') : (lang === 'ar' ? 'إيقاف مؤقت' : 'Pause')}
+                  </button>
+                )}
                 {heroSlides.map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     data-testid={`hero-slide-dot-${idx}`}
                     onClick={() => setActiveSlide(idx)}
-                    aria-label={`Slide ${idx + 1}: ${s.kicker[lang]}`}
+                    aria-label={`${lang === 'ar' ? 'الشريحة' : 'Slide'} ${idx + 1}: ${s.title[lang]}`}
                     aria-current={activeSlide === idx ? 'true' : undefined}
                     className={`h-2 transition-all ${
                       activeSlide === idx
@@ -721,7 +736,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#8E4DEB] hover:text-[#111318] transition-colors"
           >
             <span>
-              {lang === 'ar' ? 'عرض الكتالوج الكامل' : 'View Full Catalog'}
+              {lang === 'ar' ? 'تصفح جميع المنتجات' : 'View Full Catalog'}
             </span>
             <DirectionalArrow className="w-3.5 h-3.5" />
           </button>
@@ -1302,7 +1317,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </h2>
               <p className="text-xs text-slate-500">
                 {lang === 'ar'
-                  ? 'أحدث الأجهزة والملحقات المضافة إلى الكتالوج'
+                  ? 'أحدث الأجهزة والملحقات المضافة إلى المتجر'
                   : 'Latest hardware and peripherals added to inventory'}
               </p>
             </div>
@@ -1346,7 +1361,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         >
           <div className="relative z-10 p-6 lg:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-xs font-pixel text-[#EF875D]">
+              <div lang="en" dir="ltr" className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-xs font-pixel text-[#EF875D]">
                 <span>PIXEL HARDWARE LAB</span>
               </div>
               <h2 className="text-2xl lg:text-3xl font-bold text-white leading-tight">
@@ -1382,7 +1397,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
                     {lang === 'ar'
-                      ? 'تصنيف صريح وواضح لكل منتج في الكتالوج'
+                      ? 'تصنيف صريح وواضح لكل منتج'
                       : 'Clear condition labeling with honest inspection details'}
                   </div>
                 </div>

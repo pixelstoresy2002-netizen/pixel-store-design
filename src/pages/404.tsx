@@ -13,7 +13,7 @@ export default function MissingPage() {
     <Head><title>404 | Pixel Store</title><meta name="robots" content="noindex" /></Head>
     {serviceMissing ? <ServiceNotFound /> : (
       <main className="mx-auto max-w-2xl p-8"><h1>404 — الصفحة غير موجودة</h1>
-        <Link href="/catalog">العودة إلى الكتالوج · Browse catalog</Link>
+        <Link href="/catalog">تصفح المنتجات · Browse products</Link>
       </main>
     )}
   </>;

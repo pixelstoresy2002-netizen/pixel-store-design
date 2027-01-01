@@ -134,6 +134,7 @@ export interface Offer {
 }
 
 export interface Category {
+  productCount?: number;
   id: string;
   slug?: string;
   name: BilingualText;

@@ -28,7 +28,7 @@ export function lastCatalogPage(pagination: CatalogPagination): number {
 }
 
 function appendMany(params: URLSearchParams, name: string, values: string[]) {
-  for (const value of values) {
+  for (const value of [...new Set(values)].sort()) {
     if (value) params.append(name, value);
   }
 }

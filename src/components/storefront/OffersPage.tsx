@@ -224,7 +224,7 @@ export const OffersPage: React.FC<OffersPageProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {lang === 'ar'
-                ? 'جميع العروض مرتبطة بمؤقت زمني دقيق. عند انتهاء وقت العرض، يختفي العرض تلقائياً من هذه الصفحة ويعود المنتج إلى سعره الأساسي بالدولار في الكتالوج العام.'
+                ? 'جميع العروض مرتبطة بمؤقت زمني دقيق. عند انتهاء وقت العرض، يختفي العرض تلقائياً من هذه الصفحة ويعود المنتج إلى سعره الأساسي بالدولار في قائمة المنتجات.'
                 : 'Every promotion is governed by a live start and end window. When an offer expires, it automatically leaves this page and the product reverts to its base USD price in the catalog.'}
             </p>
           </div>
@@ -245,7 +245,7 @@ export const OffersPage: React.FC<OffersPageProps> = ({
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
               {lang === 'ar'
-                ? 'تم إخفاء العروض المنتهية تلقائياً وعادت جميع المنتجات إلى أسعارها الأساسية بالدولار (USD) في الكتالوج العام.'
+                ? 'تم إخفاء العروض المنتهية تلقائياً وعادت جميع المنتجات إلى أسعارها الأساسية بالدولار (USD) في قائمة المنتجات.'
                 : 'Expired offers have been automatically removed from this listing, and all products have reverted to their regular base USD price in the catalog.'}
             </p>
           </div>

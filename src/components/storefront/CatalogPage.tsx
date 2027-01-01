@@ -67,6 +67,7 @@ interface CatalogPageProps {
   catalogAttributeFilters?: CatalogAttributeFilter[];
   attributeLabelCache?: AttributeLabelCache;
   catalogIsLoading?: boolean;
+  catalogRefreshing?: boolean;
   catalogError?: string | null;
   onRetryCatalog?: () => void;
   onCatalogPageChange?: (page: number) => void;
@@ -93,10 +94,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   catalogAttributeFilters,
   attributeLabelCache = {},
   catalogIsLoading = false,
+  catalogRefreshing = false,
   catalogError = null,
   onRetryCatalog,
   onCatalogPageChange,
 }) => {
+  const [allSubcategories, setAllSubcategories] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const mobileFilterTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileFilterDrawerRef = useRef<HTMLDivElement>(null);
@@ -214,7 +217,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       : 'Try another search term or remove one of the active filters.'
     : hasCategoryScope
       ? lang === 'ar'
-        ? 'جرّب فئة أخرى أو أزل الفلاتر للاطلاع على كامل الكتالوج.'
+        ? 'جرّب فئة أخرى أو أزل الفلاتر للاطلاع على جميع المنتجات.'
         : 'Try another category, or clear filters to browse the full catalog.'
       : lang === 'ar'
         ? 'جرّب توسيع نطاق السعر أو إزالة بعض فلاتر العلامات التجارية.'
@@ -284,7 +287,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     <div className="space-y-4" data-testid="catalog-sidebar-filters">
       {/* Header + Reset (Shown in Desktop Sidebar; Mobile Drawer uses its own sticky header) */}
       {!isMobileDrawer && (
-        <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
+        <div className="sticky top-0 z-10 bg-white flex items-center justify-between py-2.5 border-b border-slate-200">
           <div className="flex items-center gap-2 text-sm font-extrabold text-[#111318]">
             <Filter className="w-4 h-4 text-[#8E4DEB]" />
             <span>{lang === 'ar' ? 'تصفية النتائج' : 'Filters'}</span>
@@ -339,6 +342,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               <button
                 key={cat.id}
                 type="button"
+                aria-pressed={active}
                 data-testid={`sidebar-cat-${cat.id}`}
                 onClick={() => {
                   onUpdateFilters({
@@ -476,6 +480,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 <button
                   key={uc.id}
                   type="button"
+                  aria-pressed={isSelected}
                   data-testid={`sidebar-usecase-${uc.id}`}
                   onClick={() => {
                     onUpdateFilters({
@@ -520,6 +525,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             return (
               <button
                 key={cond}
+                aria-pressed={checked}
                 type="button"
                 onClick={() => toggleCondition(cond)}
                 className={`px-2.5 py-2 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
@@ -610,7 +616,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 });
                 resetLocalPage();
               }}
-              className="px-2 py-1 rounded bg-[#F4F3F7] hover:bg-[#8E4DEB]/15 text-[11px] font-mono-num font-semibold text-slate-700 transition-colors"
+              aria-pressed={filters.minPriceUsd === preset.min && filters.maxPriceUsd === preset.max}
+              className="px-2 py-1 rounded bg-[#F4F3F7] aria-pressed:bg-[#8E4DEB] aria-pressed:text-white hover:bg-[#8E4DEB]/15 text-[11px] font-mono-num font-semibold text-slate-700 transition-colors"
               dir="ltr"
             >
               {preset.label}
@@ -745,8 +752,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       ? 'وصل حديثاً (New Arrivals)'
       : 'New Arrivals Collection'
     : lang === 'ar'
-    ? 'جميع المنتجات والعتاد التقني'
-    : 'All Hardware & Electronics';
+    ? 'جميع المنتجات'
+    : 'All Products';
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 lg:px-6 py-3.5 space-y-3.5">
@@ -763,7 +770,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           {/* Compact Breadcrumb Trail */}
           <nav
             className="flex items-center flex-wrap gap-1.5 text-xs text-slate-500"
-            aria-label="Breadcrumb"
+            aria-label={lang === 'ar' ? 'مسار التصفح' : 'Breadcrumb'}
           >
             <button
               type="button"
@@ -773,50 +780,34 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               {lang === 'ar' ? 'الرئيسية' : 'Home'}
             </button>
             <span>/</span>
-            <button
-              type="button"
-              onClick={() => {
-                onUpdateFilters({
-                  categoryId: 'ALL',
-                  subcategoryId: 'ALL',
-                  useCaseId: 'ALL',
-                });
-              }}
-              className="hover:text-[#8E4DEB] transition-colors font-semibold"
-            >
-              {lang === 'ar' ? 'الكتالوج' : 'Catalog'}
-            </button>
-            {activeParentCategory && (
+            {(activeParentCategory || filters.onlyBestSellers || filters.onlyNewArrivals) && (
               <>
-                <span>/</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateFilters({
-                      categoryId: activeParentCategory.id,
-                      subcategoryId: 'ALL',
-                    })
-                  }
-                  className="hover:text-[#8E4DEB] transition-colors font-semibold"
-                >
-                  {activeParentCategory.name[lang]}
+                <button type="button" onClick={onResetFilters} className="hover:text-[#8E4DEB] font-semibold">
+                  {lang === 'ar' ? 'المنتجات' : 'Products'}
                 </button>
+                <span>/</span>
               </>
             )}
-          </nav>
-
-          <span className="hidden sm:inline text-slate-300">|</span>
-
-          {/* Active Category / Subcategory Title + Inline Result Counter Badge */}
-          <div className="flex items-center gap-2">
-            <h1 className="text-base sm:text-lg font-extrabold text-[#111318] leading-tight">
+            {activeParentCategory && activeSubcategory && (
+              <>
+                <button type="button" onClick={() => onUpdateFilters({ subcategoryId: 'ALL' })}
+                  className="hover:text-[#8E4DEB] font-semibold">
+                  {activeParentCategory.name[lang]}
+                </button>
+                <span>/</span>
+              </>
+            )}
+            <h1 aria-current="page" className="text-base sm:text-lg font-extrabold text-[#111318] leading-tight">
               {activeTitleText}
             </h1>
+          </nav>
+
+          <div className="flex items-center gap-2">
             <span
               data-testid="catalog-count-badge"
               className="px-2 py-0.5 rounded bg-[#8E4DEB]/10 text-[#8E4DEB] border border-[#8E4DEB]/25 text-xs font-extrabold font-mono-num"
             >
-              {lang === 'ar'
+              {catalogIsLoading || catalogError ? '…' : lang === 'ar'
                 ? `${resultCount} منتج`
                 : `${resultCount} items`}
             </span>
@@ -825,11 +816,6 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
         {/* Active Use-Case / Subcategory Quick Readout on right/left */}
         <div className="flex items-center gap-1.5 text-xs">
-          {activeSubcategory && (
-            <span className="px-2 py-0.5 rounded bg-[#111318] text-white font-bold">
-              {activeSubcategory.name[lang]}
-            </span>
-          )}
           {filters.useCaseId !== 'ALL' && (
             <span className="px-2 py-0.5 rounded bg-[#EF875D]/20 text-[#111318] border border-[#EF875D]/40 font-bold">
               {useCaseTags.find((u) => u.id === filters.useCaseId)?.name[lang]}
@@ -841,7 +827,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       {/* Main Content Split: Desktop Sidebar (Filters + Compact Latest Products) & Immediate Product Grid Above the Fold */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Desktop Sidebar (3 Columns) */}
-        <aside className="hidden lg:block lg:col-span-3 space-y-4">
+        <aside aria-label={lang === 'ar' ? 'مرشحات المنتجات' : 'Product filters'} tabIndex={0} className="hidden lg:block lg:col-span-3 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:overflow-y-auto lg:overscroll-contain space-y-4">
           <div
             className={`bg-white p-4 ${
               themeId === 'contrast'
@@ -853,7 +839,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           </div>
 
           {/* Compact Latest Products Sidebar Panel */}
-          {latestSidebarProducts.length > 0 && (
+          {!catalogIsLoading && !catalogError && latestSidebarProducts.length > 0 && (
           <div
             className={`bg-white p-4 ${
               themeId === 'contrast'
@@ -912,7 +898,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         {/* Right Product Catalog Area (9 Columns on Desktop) */}
         <div className="lg:col-span-9 space-y-3">
           {/* COMPACT SUBCATEGORY QUICK BROWSING & INLINE USE-CASE BAR ABOVE PRODUCTS */}
-          {(childSubcategories.length > 0 || relevantUseCases.length > 0) && (
+          {childSubcategories.length > 0 && (
             <section
               data-testid="subcategory-quick-browse"
               aria-label={
@@ -958,10 +944,10 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     )}
                   </div>
 
-                  {/* Single-row balanced horizontal strip: stretches evenly across full width on desktop, swipes horizontally on mobile */}
+                  {/* Keep the selected child visible in the compact grid */}
                   <div
-                    data-testid="quick-subcat-strip"
-                    className="flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5 snap-x"
+                    id="subcategory-choices" data-testid="quick-subcat-strip"
+                    className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5"
                   >
                     {/* "All" Subcategory Tile */}
                     <button
@@ -972,7 +958,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         onUpdateFilters({ subcategoryId: 'ALL' });
                         resetLocalPage();
                       }}
-                      className={`snap-start flex-1 min-w-[108px] sm:min-w-[116px] h-11 px-2 py-1 border text-start transition-all flex items-center justify-between gap-1.5 cursor-pointer shrink-0 ${
+                      className={`min-w-0 min-h-11 px-2 py-1 border text-start transition-all flex items-center justify-between gap-1.5 cursor-pointer shrink-0 ${
                         themeId === 'contrast' ? 'rounded-none' : 'rounded-lg'
                       } ${
                         filters.subcategoryId === 'ALL'
@@ -994,7 +980,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                           {lang === 'ar' ? 'عرض الكل' : 'All Items'}
                         </span>
                       </span>
-                      <span
+                      {!remoteCatalog && (<span
                         className={`font-mono-num text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                           filters.subcategoryId === 'ALL'
                             ? 'bg-white/15 text-white'
@@ -1008,19 +994,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                                 p.categoryId === filters.categoryId
                             ).length
                           : products.filter((p) => p.isActive !== false).length}
-                      </span>
+                      </span>)}
                     </button>
 
                     {/* Individual Subcategory Quick Tiles */}
-                    {childSubcategories.map((sub) => {
+                    {childSubcategories.map((sub, index) => {
                       const isSelected = filters.subcategoryId === sub.id;
-                      const subCount = products.filter(
+                      const subCount = remoteCatalog ? sub.productCount : products.filter(
                         (p) => p.isActive !== false && p.subcategoryId === sub.id
                       ).length;
-                      const shortName = sub.name[lang]
-                        .replace(/\s*\([^)]*\)\s*$/, '')
-                        .trim();
-
                       return (
                         <button
                           key={sub.id}
@@ -1035,7 +1017,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                             });
                             resetLocalPage();
                           }}
-                          className={`snap-start flex-1 min-w-[120px] sm:min-w-[126px] h-11 px-2 py-1 border text-start transition-all flex items-center justify-between gap-1.5 cursor-pointer group shrink-0 ${
+                          className={`${!allSubcategories && !isSelected ? (index >= 9 ? 'hidden' : index >= 3 ? 'hidden sm:flex' : 'flex') : 'flex'} min-w-0 min-h-11 px-2 py-1 border text-start transition-colors items-center justify-between gap-1.5 cursor-pointer group shrink-0 ${
                             themeId === 'contrast' ? 'rounded-none' : 'rounded-lg'
                           } ${
                             isSelected
@@ -1050,11 +1032,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                                 alt={sub.name[lang]}
                               />
                             </span>
-                            <span className="text-[11px] font-bold ">
-                              {shortName}
+                            <span className="text-[11px] font-bold break-words min-w-0">
+                              {sub.name[lang]}
                             </span>
                           </span>
-                          <span
+                          {subCount !== undefined && (<span
                             className={`font-mono-num text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                               isSelected
                                 ? 'bg-[#111318] text-white'
@@ -1062,79 +1044,21 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                             }`}
                           >
                             {subCount}
-                          </span>
+                          </span>)}
                         </button>
                       );
                     })}
                   </div>
+                  {childSubcategories.length > 3 && (
+                    <button type="button" aria-expanded={allSubcategories} aria-controls="subcategory-choices"
+                      className={`mt-2 text-xs font-bold text-[#6635ab] ${childSubcategories.length <= 9 ? 'sm:hidden' : ''}`}
+                      onClick={() => setAllSubcategories(open => !open)}>
+                      {allSubcategories ? (lang === 'ar' ? 'عرض أقل' : 'Show fewer') : (lang === 'ar' ? 'عرض جميع الأقسام الفرعية' : 'Show all subcategories')}
+                    </button>
+                  )}
                 </>
               )}
 
-              {/* Compact Secondary Row for Use-Case Filters (Gaming, Office, Everyday, Work/Study) */}
-              {relevantUseCases.length > 0 && (
-                <div
-                  data-testid="quick-usecase-row"
-                  className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar ${
-                    childSubcategories.length > 0
-                      ? 'mt-2 pt-2 border-t border-slate-100'
-                      : ''
-                  }`}
-                >
-                  <span className="text-[11px] font-extrabold text-slate-500 whitespace-nowrap me-1 flex items-center gap-1 shrink-0">
-                    <Sparkles className="w-3 h-3 text-[#EF875D]" />
-                    <span>
-                      {lang === 'ar' ? 'طبيعة الاستخدام:' : 'Use Case:'}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="quick-usecase-ALL"
-                    aria-pressed={filters.useCaseId === 'ALL'}
-                    onClick={() => {
-                      onUpdateFilters({ useCaseId: 'ALL' });
-                      resetLocalPage();
-                    }}
-                    className={`h-7 px-2.5 text-[11px] font-bold transition-colors flex items-center gap-1 shrink-0 cursor-pointer ${
-                      themeId === 'contrast' ? 'rounded-none' : 'rounded-md'
-                    } ${
-                      filters.useCaseId === 'ALL'
-                        ? 'bg-[#111318] text-white'
-                        : 'bg-[#F4F3F7] text-slate-700 hover:bg-slate-200/80'
-                    }`}
-                  >
-                    <span>{lang === 'ar' ? 'الكل' : 'All'}</span>
-                  </button>
-                  {relevantUseCases.map((uc) => {
-                    const active = filters.useCaseId === uc.id;
-                    return (
-                      <button
-                        key={uc.id}
-                        type="button"
-                        data-testid={`quick-usecase-${uc.id}`}
-                        aria-pressed={active}
-                        onClick={() => {
-                          onUpdateFilters({
-                            useCaseId: active ? 'ALL' : uc.id,
-                          });
-                          resetLocalPage();
-                        }}
-                        className={`h-7 px-2.5 text-[11px] font-bold transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                          themeId === 'contrast' ? 'rounded-none' : 'rounded-md'
-                        } ${
-                          active
-                            ? 'bg-[#EF875D] text-[#111318] border border-[#111318]'
-                            : 'bg-[#F4F3F7] text-slate-700 hover:bg-slate-200/80 border border-transparent'
-                        }`}
-                      >
-                        {getUseCaseIcon(uc.id)}
-                        <span>
-                          {uc.name[lang].replace(/\s*\([^)]*\)\s*$/, '').trim()}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </section>
           )}
 
@@ -1359,12 +1283,21 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               )}
             </div>
           )}
-          {catalogIsLoading && (
+          {(catalogIsLoading || catalogRefreshing) && (
             <div aria-live="polite" role="status" className="mb-3 text-xs font-medium text-slate-500">
               {lang === 'ar' ? 'جارٍ تحديث المنتجات…' : 'Updating products…'}
             </div>
           )}
-          {paginatedProducts.length === 0 ? (
+          {catalogIsLoading ? (
+            <div data-testid="catalog-skeleton" aria-busy="true" aria-label={lang === 'ar' ? 'تحميل المنتجات' : 'Loading products'}
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5">
+              {Array.from({ length: itemsPerPage }, (_, index) => (
+                <div key={index} aria-hidden="true" className="border border-slate-200 bg-white p-3 space-y-3 motion-safe:animate-pulse">
+                  <div className="aspect-[4/3] bg-slate-100" /><div className="h-4 w-3/4 bg-slate-100" /><div className="h-8 bg-slate-100" />
+                </div>
+              ))}
+            </div>
+          ) : paginatedProducts.length === 0 ? (
             <div
               className="bg-white rounded-xl border border-slate-200/90 p-10 text-center space-y-4"
               role={catalogError ? 'alert' : undefined}
@@ -1376,7 +1309,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 <h2 className="text-base font-bold text-[#111318]">
                   {catalogError
                     ? lang === 'ar'
-                      ? 'تعذر تحديث الكتالوج'
+                      ? 'تعذر تحديث المنتجات'
                       : 'We Could Not Refresh the Catalog'
                     : emptyTitle}
                 </h2>
@@ -1401,7 +1334,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           ) : (
             <div
               data-testid="catalog-product-grid"
-              aria-busy={catalogIsLoading}
+              aria-busy={catalogRefreshing}
               className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3.5 transition-opacity ${
                 catalogIsLoading ? 'opacity-70' : 'opacity-100'
               }`}
@@ -1544,7 +1477,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 onClick={() => setMobileFilterOpen(false)}
                 className="w-full py-2.5 rounded-lg bg-[#8E4DEB] hover:bg-[#7A38D8] text-white text-xs font-bold transition-colors"
               >
-                {lang === 'ar'
+                {catalogIsLoading ? (lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…') : lang === 'ar'
                   ? `عرض النتائج (${resultCount})`
                   : `Show Results (${resultCount})`}
               </button>

@@ -310,7 +310,7 @@ export function filterAndSortProducts(
 
 export const DEFAULT_THEME_ID = 'contrast' as const;
 export const DEFAULT_ARABIC_FONT_ID = 'cairo' as const;
-export const HERO_AUTOPLAY_INTERVAL_MS = 5500;
+export const HERO_AUTOPLAY_INTERVAL_MS = 5000;
 export const GALLERY_HOVER_INTERVAL_MS = 1000;
 export const MAX_PRODUCT_GALLERY_IMAGES = 5;
 

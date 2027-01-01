@@ -393,10 +393,10 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               <button
                 type="button"
                 data-testid="nav-tab-cooling-solutions"
-                onClick={() => onNavigate('services', 'service-cooling')}
+                onClick={() => onNavigate('services', 'cooling-solutions')}
                 className={`${navBtnBase} ${
                   currentView === 'services' &&
-                  selectedServiceId === 'service-cooling'
+                  selectedServiceId === 'cooling-solutions'
                     ? 'bg-sky-500 text-white shadow-xs'
                     : isContrastHeader || themeId === 'retail'
                     ? 'bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500 hover:text-white'
@@ -574,7 +574,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onNavigate('services', 'service-cooling');
+                  onNavigate('services', 'cooling-solutions');
                   setMobileMenuOpen(false);
                 }}
                 className="flex items-center gap-2 px-3 py-2 rounded-md text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 text-start"

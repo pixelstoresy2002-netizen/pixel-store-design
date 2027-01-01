@@ -38,7 +38,7 @@ test('catalog JSON contract serializes readable filter values and pagination', (
     ...defaults,
     searchQuery: 'ROG G16',
     categoryId: 'laptops',
-    brandIds: ['asus', 'lenovo'],
+    brandIds: ['lenovo', 'asus', 'lenovo'],
     conditions: ['NEW'],
     sortBy: 'price-asc',
   }, 2, CATALOG_PAGE_SIZE);

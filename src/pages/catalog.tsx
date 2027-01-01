@@ -14,6 +14,7 @@ function CatalogContent() {
     catalogAttributeFilters,
     attributeLabelCache,
     catalogIsLoading,
+    catalogRefreshing,
     catalogError,
     retryCatalog,
     categories,
@@ -54,6 +55,7 @@ function CatalogContent() {
       catalogAttributeFilters={catalogAttributeFilters}
       attributeLabelCache={attributeLabelCache}
       catalogIsLoading={catalogIsLoading}
+      catalogRefreshing={catalogRefreshing}
       catalogError={catalogError}
       onRetryCatalog={retryCatalog}
       onCatalogPageChange={setCatalogPage}

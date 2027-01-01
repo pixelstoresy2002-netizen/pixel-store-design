@@ -236,7 +236,7 @@ test('filterAndSortProducts respects use-case tags and expired offer removal fro
 test('locked default theme, font, and 5-slide hero carousel cycling match specification', () => {
   assert.equal(DEFAULT_THEME_ID, 'contrast');
   assert.equal(DEFAULT_ARABIC_FONT_ID, 'cairo');
-  assert.equal(HERO_AUTOPLAY_INTERVAL_MS, 5500);
+  assert.equal(HERO_AUTOPLAY_INTERVAL_MS, 5000);
 
   // 5-slide forward wrap-around (0 -> 1 -> 2 -> 3 -> 4 -> 0)
   assert.equal(getNextHeroSlideIndex(0, 5, 'next'), 1);

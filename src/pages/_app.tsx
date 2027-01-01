@@ -27,7 +27,10 @@ export default function CustomerApp({ Component, pageProps }: AppProps<SharedPag
   if (!initialData) return <CustomerLanguage.Provider value={{ lang, setLang }}><Component {...pageProps} /></CustomerLanguage.Provider>;
   const service = initialData.services.find(item => item.id === serviceId);
   const name = product?.name.ar || service?.title.ar;
-  const title = name ? name + ' | Pixel Store' : storeTitle;
+  const categorySlug = pathname.startsWith('/category/') ? pathname.split('/').pop() : undefined;
+  const category = initialData.categories.find(item => item.slug === categorySlug);
+  const pageName = name || category?.name[lang] || (view === 'shop' ? (lang === 'ar' ? 'جميع المنتجات' : 'All Products') : '');
+  const title = pageName ? pageName + ' | Pixel Store' : storeTitle;
   const summary = product?.description.ar || service?.summary?.ar || description;
   return (
     <CustomerLanguage.Provider value={{ lang, setLang }}>

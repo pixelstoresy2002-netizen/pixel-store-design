@@ -124,3 +124,13 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #8E4DEB;
 }
+
+/* Arabic shaping needs a joining font and natural spacing on small labels. */
+:lang(ar):is(.font-mono-num, .font-pixel):not([dir="ltr"]) {
+  font-family: var(--font-arabic-active), sans-serif;
+  line-height: 1.6;
+}
+:lang(ar):is([class*="tracking-"], .uppercase) {
+  letter-spacing: normal;
+  text-transform: none;
+}

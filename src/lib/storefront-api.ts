@@ -1,3 +1,4 @@
+import { freshUntil } from './public-freshness.ts';
 import type {
   Brand, CatalogAttributeFilter, Category, HeroSlide, Offer, Product, PromoBanner, StoreService, StoreSettings, UseCaseTag,
 } from '@/types/store';
@@ -35,7 +36,7 @@ export class PublicApiError extends Error {
 type Bilingual = { ar: string; en: string };
 type ApiProduct = Product;
 type ApiContent = {
-  catalog?: { categories?: Array<{ id: string; slug: string; name: Bilingual; description: Bilingual; imageUrl: string | null; sortOrder: number; parent: { slug: string } | null; useCaseTags: Array<{ slug: string }> }>; brands?: Array<{ slug: string; name: string }>; useCaseTags?: Array<{ slug: string; name: Bilingual; description: Bilingual; categorySlugs: string[]; sortOrder: number }> };
+  catalog?: { categories?: Array<{ id: string; slug: string; name: Bilingual; description: Bilingual; imageUrl: string | null; productCount?: number; sortOrder: number; parent: { slug: string } | null; useCaseTags: Array<{ slug: string }> }>; brands?: Array<{ slug: string; name: string }>; useCaseTags?: Array<{ slug: string; name: Bilingual; description: Bilingual; categorySlugs: string[]; sortOrder: number }> };
   homepage?: { banners?: Array<{ id: string; kind: 'HERO' | 'PROMO'; title: Bilingual; subtitle: Bilingual; imageUrl: string; destinationUrl: string | null; destinationLabel: Bilingual }> };
   offers?: Array<{ id: string; title: Bilingual; priceUsdCents: number; startsAt: string; endsAt: string; product: { id: string } }>;
   services?: Array<{ id: string; slug: string; name: Bilingual; shortDescription: Bilingual; description: Bilingual; highlights: unknown; workflowSteps: unknown; isFeatured: boolean; images: Array<{ url: string }> }>;
@@ -50,7 +51,8 @@ function destination(url: string | null) {
   const path = url?.replace(/^https?:\/\/[^/]+/u, '') ?? '';
   if (path.startsWith('/catalog')) return { targetView: 'shop' as const };
   if (path.startsWith('/offers')) return { targetView: 'offers' as const };
-  if (path.startsWith('/services')) return { targetView: 'services' as const };
+  const service = /^\/services(?:\/([a-z0-9-]+))?\/?(?:[?#].*)?$/u.exec(path);
+  if (service) return { targetView: 'services' as const, ...(service[1] ? { targetCategory: service[1] === 'service-cooling' ? 'cooling-solutions' : service[1] } : {}) };
   if (path.startsWith('/contact')) return { targetView: 'contact' as const };
   const category = /^\/category\/([^/]+)(?:\/([^/?#]+))?/u.exec(path);
   return category ? { targetView: 'category' as const, targetCategory: category[1], ...(category[2] ? { targetSubcategory: category[2] } : {}) } : { targetView: 'home' as const };
@@ -81,7 +83,7 @@ export function mapApiProduct(product: ApiProduct): Product {
 
 export function mapApiContent(content: ApiContent) {
   const catalog = content.catalog ?? {};
-  const categories: Category[] = (catalog.categories ?? []).map((item) => ({ id: item.slug, slug: item.slug, name: asBilingual(item.name), description: asBilingual(item.description), iconKey: '', visualKey: item.imageUrl ?? '', ...(item.parent ? { parentId: item.parent.slug } : {}), useCaseIds: item.useCaseTags.map((tag) => tag.slug), sortOrder: item.sortOrder, isActive: true }));
+  const categories: Category[] = (catalog.categories ?? []).map((item) => ({ id: item.slug, slug: item.slug, name: asBilingual(item.name), description: asBilingual(item.description), iconKey: '', ...(typeof item.productCount === 'number' ? { productCount: item.productCount } : {}), visualKey: item.imageUrl ?? '', ...(item.parent ? { parentId: item.parent.slug } : {}), useCaseIds: item.useCaseTags.map((tag) => tag.slug), sortOrder: item.sortOrder, isActive: true }));
   const brands: Brand[] = (catalog.brands ?? []).map((item) => ({ id: item.slug, slug: item.slug, name: item.name, country: { ar: '', en: '' }, featured: false, isActive: true }));
   const useCaseTags: UseCaseTag[] = (catalog.useCaseTags ?? []).map((item) => ({ id: item.slug, slug: item.slug, name: asBilingual(item.name), subtitle: asBilingual(item.description), applicableCategories: item.categorySlugs, accentColor: 'purple', visualKey: '', sortOrder: item.sortOrder, isActive: true }));
   const banners = content.homepage?.banners ?? [];
@@ -93,26 +95,44 @@ export function mapApiContent(content: ApiContent) {
   return { categories, brands, useCaseTags, heroSlides, promoBanners, offers, services, settings };
 }
 
-async function envelope<T>(path: string): Promise<T> {
-  const response = await fetch(apiUrl(path), { headers: { accept: 'application/json' }, cache: 'no-store' });
-  const body = await response.json() as { data?: T; error?: { message?: string } };
-  if (!response.ok || body.data === undefined) throw new PublicApiError(body.error?.message || 'Store data is temporarily unavailable.', response.status);
-  return body.data;
+// Concurrent SSR loaders can share a public GET, never a settled commercial response.
+type ObserveLifetime = (until: number) => void;
+const pendingReads = new Map<string, Promise<{ value: unknown; until: number }>>();
+async function envelope<T>(path: string, observe?: ObserveLifetime): Promise<T> {
+  let pending = pendingReads.get(path);
+  if (!pending) {
+    const started = Date.now();
+    pending = (async () => {
+      const response = await fetch(apiUrl(path), { headers: { accept: 'application/json' }, cache: 'no-store' });
+      const body = await response.json() as { data?: T; error?: { message?: string } };
+      if (!response.ok || body.data === undefined) throw new PublicApiError(body.error?.message || 'Store data is temporarily unavailable.', response.status);
+      return { value: body.data, until: freshUntil(response.headers, started) };
+    })();
+    if (pendingReads.size < 64) pendingReads.set(path, pending);
+  }
+  try {
+    const { value, until } = await pending;
+    observe?.(until);
+    return value as T;
+  } finally {
+    if (pendingReads.get(path) === pending) pendingReads.delete(path);
+  }
 }
 
 export async function getStorefrontInitialData(options: {
   sections: string[];
+  observeLifetime?: ObserveLifetime;
   products?: boolean;
   catalogQuery?: string;
 }): Promise<StorefrontInitialData> {
   const sections = new URLSearchParams(options.sections.map(section => ['section', section]));
   try {
     const [homeCatalog, catalog, content] = await Promise.all([
-      options.products ? envelope<{ items: ApiProduct[] }>('/api/catalog?limit=100') : null,
+      options.products ? envelope<{ items: ApiProduct[] }>('/api/catalog?limit=100', options.observeLifetime) : null,
       options.catalogQuery ? envelope<{ items: ApiProduct[]; pagination: NonNullable<StorefrontInitialData['catalogPagination']>; attributeFilters?: unknown }>(
-        '/api/catalog?' + options.catalogQuery
+        '/api/catalog?' + options.catalogQuery, options.observeLifetime
       ) : null,
-      envelope<ApiContent>('/api/content?' + sections),
+      envelope<ApiContent>('/api/content?' + sections, options.observeLifetime),
     ]);
     const attributes = readAttributeFilters(catalog?.attributeFilters);
     return {
@@ -124,7 +144,7 @@ export async function getStorefrontInitialData(options: {
   } catch { return { status: 'unavailable', initialNowMs: Date.now(), products: [], categories: [], brands: [], useCaseTags: [], offers: [], heroSlides: [], promoBanners: [], services: [], settings: null }; }
 }
 
-export async function getPublicProduct(slug: string) { const data = await envelope<{ item: ApiProduct }>(`/api/products/${encodeURIComponent(slug)}`); return mapApiProduct(data.item); }
+export async function getPublicProduct(slug: string, observe?: ObserveLifetime) { const data = await envelope<{ item: ApiProduct }>(`/api/products/${encodeURIComponent(slug)}`, observe); return mapApiProduct(data.item); }
 export async function submitCustomerInterest(payload: CustomerInterestPayload): Promise<CustomerInterestResponse> {
   const body = customerInterestBody(payload);
   if (!body) return { status: 'variant-required' };
@@ -156,5 +176,5 @@ export async function submitCustomerInterest(payload: CustomerInterestPayload): 
     return { status: 'error' };
   } catch { return { status: 'error' }; }
 }
-export async function getPublicService(slug: string) { const data = await envelope<{ item: ApiContent['services'] extends Array<infer T> ? T : never }>(`/api/services/${encodeURIComponent(slug)}`); return mapApiContent({ services: [data.item] }).services[0] ?? null; }
+export async function getPublicService(slug: string, observe?: ObserveLifetime) { const data = await envelope<{ item: ApiContent['services'] extends Array<infer T> ? T : never }>(`/api/services/${encodeURIComponent(slug)}`, observe); return mapApiContent({ services: [data.item] }).services[0] ?? null; }
 export { emptySettings };
